@@ -177,6 +177,33 @@ await ok('A 되돌리기', markDone(A, 's1', K, 'todo', -1));
 await ok('A 다시 완료', markDone(A, 's1', K, 'done', 1));
 await no('학생이 기록에 메모 넣기', setDoc(c(A, 'status/s1'), { tasks: { [K]: { state: 'done', note: 'x', at: serverTimestamp() } }, last: K }, { merge: true }));
 await no('한 번에 두 칸 체크', setDoc(c(A, 'status/s1'), { tasks: { a_1: { state: 'done', at: serverTimestamp() }, a_2: { state: 'done', at: serverTimestamp() } }, last: 'a_1' }, { merge: true }));
+// ---------- 8-1. 공지 댓글 ----------
+const cm = (db, id, sid, text = '좋아요') => setDoc(c(db, 'tasks/t1/comments/' + id), { sid, text, at: serverTimestamp() });
+await no('댓글 닫힌 게시물에 학생 댓글', cm(A, 'k0', 's1'));
+await ok('교사가 댓글 열기', updateDoc(c(T, 'tasks/t1'), { comments: true }));
+await ok('학생 A 댓글', cm(A, 'k1', 's1'));
+await no('A가 B 번호로 댓글', cm(A, 'k2', 's2'));
+await no('A가 선생님 이름으로 댓글', cm(A, 'k3', 'teacher'));
+await no('빈 댓글', cm(A, 'k4', 's1', ''));
+await no('301자 댓글', cm(A, 'k5', 's1', 'ㄱ'.repeat(301)));
+await no('시각을 속인 댓글', setDoc(c(A, 'tasks/t1/comments/k6'), { sid: 's1', text: 'x', at: Timestamp.fromMillis(1) }));
+await no('댓글에 다른 칸 넣기', setDoc(c(A, 'tasks/t1/comments/k7'), { sid: 's1', text: 'x', at: serverTimestamp(), name: '김' }));
+await ok('교사 댓글', cm(T, 'k8', 'teacher', '잘했어요'));
+await no('교사가 학생 번호로 댓글', cm(T, 'k9', 's2'));
+await no('외부인 댓글', cm(X, 'k10', 's1'));
+await no('외부인이 댓글 읽기', getDocs(collection(X, 'classes/C1/tasks/t1/comments')));
+await ok('학생 B가 댓글 읽기', getDocs(collection(B, 'classes/C1/tasks/t1/comments')));
+await no('A가 댓글 고치기', updateDoc(c(A, 'tasks/t1/comments/k1'), { text: '바꿈' }));
+await no('B가 A 댓글 지우기', deleteDoc(c(B, 'tasks/t1/comments/k1')));
+await no('A가 선생님 댓글 지우기', deleteDoc(c(A, 'tasks/t1/comments/k8')));
+await ok('A가 자기 댓글 지우기', deleteDoc(c(A, 'tasks/t1/comments/k1')));
+await ok('학생 B 댓글', cm(B, 'k11', 's2'));
+await ok('교사가 학생 댓글 지우기', deleteDoc(c(T, 'tasks/t1/comments/k11')));
+await ok('교사가 댓글 닫기', updateDoc(c(T, 'tasks/t1'), { comments: false }));
+await no('닫힌 뒤 학생 댓글', cm(B, 'k12', 's2'));
+await ok('학생 B 다시 댓글용으로 열기', updateDoc(c(T, 'tasks/t1'), { comments: true }));
+await ok('학생 B 댓글(남겨 둠)', cm(B, 'k13', 's2'));
+
 await ok('교사가 기록 목록 보기', getDocs(collection(T, 'classes/C1/status')));
 await ok('교사가 템플릿 저장', setDoc(c(T, 'private/templates'), { items: { a: { id: 'a', title: '아침 미션', items: [] } } }, { merge: true }));
 await no('학생이 템플릿 읽기', getDoc(c(A, 'private/templates')));
@@ -245,6 +272,7 @@ await ok('관리자가 코드별 학급 보기', getDocs(query(collection(AD, 'c
 const wipe = async (db) => {
   const paths = [];
   for (let n = 1; n <= 3; n++) for (const col of ['students', 'pins', 'status']) paths.push(`${col}/s${n}`);
+  (await getDocs(collection(db, 'classes/C1/tasks/t1/comments'))).docs.forEach((d) => paths.push('tasks/t1/comments/' + d.id));
   paths.push('tasks/t1', 'notices/n1', 'notices/n2', 'public/school', 'public/roles', 'public/calendar');
   for (const col of ['members', 'screens', 'teachers']) (await getDocs(collection(db, `classes/C1/${col}`))).docs.forEach((d) => paths.push(`${col}/${d.id}`));
   paths.push('public/roster', 'public/live', 'public/links', 'private/templates', 'secrets/reset', 'secrets/tv', 'secrets/teacher');

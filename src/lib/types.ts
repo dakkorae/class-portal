@@ -74,7 +74,17 @@ export interface Task {
   due: string; // YYYY-MM-DD (이 날의 공지·미션)
   targets: string[] | null; // null 이면 전체, 아니면 sid 목록
   linkUrl: string;
+  video: string; // 유튜브 영상 주소 (없으면 '')
+  comments: boolean; // 학생 댓글 허용
   createdAt: number;
+}
+
+// 공지에 단 댓글: sid 는 학생 번호(s3) 또는 'teacher'
+export interface Comment {
+  id: string;
+  sid: string;
+  text: string;
+  at: number;
 }
 
 export interface TaskTemplate {

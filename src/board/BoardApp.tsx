@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Dices, Eraser, Expand, Eye, EyeOff, ListChecks, Minus, Pause, PenLine, Play, Plus, RotateCcw, Shrink, Timer, Trash2, Undo2, AlarmClock } from 'lucide-react';
+import { Bold, Highlighter, RemoveFormatting, Underline, Check, ChevronLeft, ChevronRight, Dices, Eraser, Expand, Eye, EyeOff, ListChecks, Minus, Pause, PenLine, Play, Plus, RotateCcw, Shrink, Timer, Trash2, Undo2, AlarmClock } from 'lucide-react';
 import { emptyLive } from '../lib/api';
 import { errorMessage, getApi, loadPref, savePref } from '../lib/cloud';
 import { dueLabel, formatLongToday, today } from '../lib/dates';
@@ -7,6 +7,7 @@ import { LateView, useLateTimers } from './LateTimer';
 import { LiveDoc, Student, Task, markKey } from '../lib/types';
 import { cx } from '../ui/kit';
 import { Rich } from '../ui/RichText';
+import { YouTubeEmbed } from '../ui/YouTube';
 
 // 교실 화면 (교사 기기에서 새 창으로 엶): 미션을 크게 보여 주고, 판서·타이머·번호 뽑기·지각생 하교 타이머를 함께 씀
 // 주소: #board/학급코드/미션ID(선택)
@@ -294,6 +295,7 @@ function MissionView({ task, index, count, live, total, showCount, onToggleCount
           <p className="text-[1.35em] font-semibold leading-snug whitespace-pre-wrap break-words"><Rich text={task.notice} /></p>
         </div>
       )}
+      {task.video && <YouTubeEmbed url={task.video} className="mt-[0.6em] max-w-[min(100%,140vh)]" />}
       <ul className="mt-[0.8em] space-y-[0.45em]">
         {task.items.map((i) => {
           const tot = i.targets ? i.targets.length : total;
@@ -541,11 +543,49 @@ function TimesUp({ onClose }: { onClose: () => void }) {
 }
 
 // ---------- 번호 뽑기 ----------
+// 번호 뽑기 효과음: 돌아가는 동안 '똑딱'(점점 높아짐), 멈추면 '짜잔' 화음
+let sfxCtx: AudioContext | null = null;
+function sfx() {
+  try {
+    const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!sfxCtx) sfxCtx = new AC();
+    if (sfxCtx.state === 'suspended') sfxCtx.resume();
+    return sfxCtx;
+  } catch {
+    return null;
+  }
+}
+function tone(ctx: AudioContext, freq: number, at: number, dur: number, vol: number, type: OscillatorType = 'triangle') {
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  o.connect(g);
+  g.connect(ctx.destination);
+  const t = ctx.currentTime + at;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+function tickSound(step: number, steps: number) {
+  const ctx = sfx();
+  if (ctx) tone(ctx, 520 + (step / steps) * 700, 0, 0.06, 0.22, 'square');
+}
+function tadaSound() {
+  const ctx = sfx();
+  if (!ctx) return;
+  [523.25, 659.25, 783.99].forEach((f, i) => tone(ctx, f, i * 0.09, 0.35, 0.25));
+  [1046.5, 1318.5, 1568].forEach((f) => tone(ctx, f, 0.3, 0.9, 0.16));
+}
+
 function PickerView({ pool, students, showNames, setShowNames }: { pool: number[]; students: Student[]; showNames: boolean; setShowNames: (v: boolean) => void }) {
   const [noRepeat, setNoRepeat] = useState(true);
   const [picked, setPicked] = useState<number[]>([]);
   const [shown, setShown] = useState<number | null>(null);
   const [rolling, setRolling] = useState(false);
+  const [sound, setSound] = useState(() => loadPref('board_sfx', true));
   const names = new Map(students.map((s) => [s.number, s.name]));
   const left = noRepeat ? pool.filter((n) => !picked.includes(n)) : pool;
 
@@ -558,11 +598,13 @@ function PickerView({ pool, students, showNames, setShowNames }: { pool: number[
     const tick = () => {
       n++;
       if (n >= steps) {
+        if (sound) tadaSound();
         setShown(final);
         setPicked((p) => [...p, final]);
         setRolling(false);
         return;
       }
+      if (sound) tickSound(n, steps);
       setShown(pool[Math.floor(Math.random() * pool.length)]);
       setTimeout(tick, 40 + n * 9);
     };
@@ -583,6 +625,18 @@ function PickerView({ pool, students, showNames, setShowNames }: { pool: number[
       <div className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2 text-base font-semibold">
         <label className="flex items-center gap-2 cursor-pointer">
           <input type="checkbox" checked={noRepeat} onChange={(e) => setNoRepeat(e.target.checked)} className="w-5 h-5 accent-current" /> 한 번 뽑힌 번호는 빼기
+        </label>
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={sound}
+            onChange={(e) => {
+              setSound(e.target.checked);
+              savePref('board_sfx', e.target.checked);
+            }}
+            className="w-5 h-5"
+          />{' '}
+          효과음
         </label>
         {students.length > 0 && (
           <label className="flex items-center gap-2 cursor-pointer">
@@ -612,28 +666,123 @@ function PickerView({ pool, students, showNames, setShowNames }: { pool: number[
 }
 
 // ---------- 판서: 공지·미션과 따로 전할 내용을 크게 직접 씀 (펜으로 덧그리기도 됨) ----------
-function WriteView() {
-  const [text, setText] = useState(() => loadPref('board_write', ''));
-  const save = (v: string) => {
-    setText(v);
-    savePref('board_write', v);
+// 판서: 키보드로 크게 쓰기 + 굵게·밑줄·글자색·형광펜 (이 기기에만 저장)
+const WRITE_COLORS = [
+  { label: '빨강', color: '#f0475b' },
+  { label: '주황', color: '#f7891f' },
+  { label: '초록', color: '#22b07d' },
+  { label: '파랑', color: '#3b82f6' },
+  { label: '보라', color: '#a35bdc' }
+];
+const escapeHtml = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+// 저장해 둔 판서를 불러올 때 허용한 모양만 남김 (굵게·밑줄·색·형광펜·줄바꿈)
+function cleanHtml(html: string) {
+  const box = document.createElement('div');
+  box.innerHTML = html;
+  const walk = (el: Element) => {
+    for (const c of Array.from(el.children)) {
+      walk(c);
+      const tag = c.tagName.toLowerCase();
+      if (!['b', 'strong', 'u', 'span', 'font', 'br', 'div', 'p'].includes(tag)) {
+        c.replaceWith(...Array.from(c.childNodes));
+        continue;
+      }
+      const color = (c as HTMLElement).style?.color || c.getAttribute('color') || '';
+      const bg = (c as HTMLElement).style?.backgroundColor || '';
+      const weight = (c as HTMLElement).style?.fontWeight || '';
+      const deco = (c as HTMLElement).style?.textDecoration || (c as HTMLElement).style?.textDecorationLine || '';
+      for (const a of Array.from(c.attributes)) c.removeAttribute(a.name);
+      const st = (c as HTMLElement).style;
+      if (color) st.color = color;
+      if (bg) st.backgroundColor = bg;
+      if (weight) st.fontWeight = weight;
+      if (deco.includes('underline')) st.textDecoration = 'underline';
+    }
   };
+  walk(box);
+  return box.innerHTML;
+}
+
+function WriteView() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [empty, setEmpty] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const saved = loadPref<string>('board_write_html', '');
+    el.innerHTML = saved ? cleanHtml(saved) : escapeHtml(loadPref('board_write', '')); // 예전(글자만) 판서도 불러옴
+    setEmpty(!el.textContent?.trim());
+  }, []);
+  const save = () => {
+    const el = ref.current;
+    if (!el) return;
+    savePref('board_write_html', el.innerHTML);
+    setEmpty(!el.textContent?.trim());
+  };
+  const cmd = (name: string, value?: string) => {
+    ref.current?.focus();
+    // 굵게·밑줄은 <b>·<u> 로, 색·형광펜은 style 로
+    document.execCommand('styleWithCSS', false, name === 'bold' || name === 'underline' ? 'false' : 'true');
+    document.execCommand(name, false, value);
+    save();
+  };
+  const keep = (e: React.MouseEvent) => e.preventDefault();
+  const btn = 'h-10 min-w-10 px-2 rounded-lg b-panel border b-line font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer';
   return (
     <div className="min-h-full flex flex-col px-[4%] py-[2.5%] gap-[0.4em]">
-      <div className="flex items-center gap-2">
-        <p className="text-[0.7em] font-bold b-ink2 flex-1">✍️ 키보드로 쓰고, 위쪽 펜 버튼으로 그 위에 그릴 수도 있어요. 쓴 내용은 이 기기에 남아요.</p>
-        <button type="button" onClick={() => text && confirm('판서 내용을 모두 지울까요?') && save('')} className="h-10 px-3 rounded-lg b-panel font-bold text-sm flex items-center gap-1.5 cursor-pointer shrink-0">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="판서 글자 꾸미기">
+          <button type="button" onMouseDown={keep} onClick={() => cmd('bold')} className={btn} title="굵게 (Ctrl+B)" aria-label="굵게">
+            <Bold size={18} strokeWidth={3} />
+          </button>
+          <button type="button" onMouseDown={keep} onClick={() => cmd('underline')} className={btn} title="밑줄 (Ctrl+U)" aria-label="밑줄">
+            <Underline size={18} />
+          </button>
+          <span className="w-px h-7 b-track-bg mx-0.5" aria-hidden />
+          {WRITE_COLORS.map((c) => (
+            <button key={c.color} type="button" onMouseDown={keep} onClick={() => cmd('foreColor', c.color)} className={btn} title={c.label} aria-label={`${c.label} 글자`}>
+              <span className="w-5 h-5 rounded-full" style={{ background: c.color }} />
+            </button>
+          ))}
+          <button type="button" onMouseDown={keep} onClick={() => cmd('hiliteColor', 'rgba(255, 214, 0, 0.5)')} className={btn} title="형광펜" aria-label="형광펜">
+            <Highlighter size={18} style={{ color: '#e0b400' }} />
+          </button>
+          <button type="button" onMouseDown={keep} onClick={() => cmd('removeFormat')} className={btn} title="꾸미기 지우기" aria-label="꾸미기 지우기">
+            <RemoveFormatting size={18} />
+          </button>
+        </div>
+        <p className="text-[0.6em] font-bold b-ink2 flex-1 min-w-[12em]">글자를 고른 뒤 누르세요. 펜 버튼으로 그 위에 그릴 수도 있어요.</p>
+        <button
+          type="button"
+          onClick={() => {
+            if (empty || !confirm('판서 내용을 모두 지울까요?')) return;
+            if (ref.current) ref.current.innerHTML = '';
+            save();
+          }}
+          className="h-10 px-3 rounded-lg b-panel font-bold text-sm flex items-center gap-1.5 cursor-pointer shrink-0"
+        >
           <Trash2 size={16} /> 지우기
         </button>
       </div>
-      <textarea
-        value={text}
-        onChange={(e) => save(e.target.value)}
-        placeholder="여기에 학생들에게 전할 내용을 쓰세요"
-        aria-label="판서 내용"
-        className="flex-1 min-h-[60vh] w-full resize-none bg-transparent outline-none rounded-[0.5em] border-2 border-dashed b-line p-[0.5em] text-[1.6em] font-semibold leading-snug placeholder:opacity-50"
-        style={{ color: 'var(--b-ink)' }}
-      />
+      <div className="relative flex-1 min-h-[60vh]">
+        {empty && <p className="absolute left-0 top-0 p-[0.5em] border-2 border-transparent text-[1.6em] font-semibold leading-snug opacity-50 pointer-events-none">여기에 학생들에게 전할 내용을 쓰세요</p>}
+        <div
+          ref={ref}
+          contentEditable
+          suppressContentEditableWarning
+          role="textbox"
+          aria-multiline="true"
+          aria-label="판서 내용"
+          onInput={save}
+          onPaste={(e) => {
+            // 붙여 넣을 때는 글자만 (다른 곳의 모양은 빼고)
+            e.preventDefault();
+            document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+          }}
+          className="write-area h-full min-h-[60vh] w-full outline-none rounded-[0.5em] border-2 border-dashed b-line p-[0.5em] text-[1.6em] font-normal leading-snug whitespace-pre-wrap break-words"
+          style={{ color: 'var(--b-ink)' }}
+        />
+      </div>
     </div>
   );
 }

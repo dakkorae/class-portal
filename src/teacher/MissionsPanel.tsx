@@ -10,6 +10,8 @@ import { MissionItem, Task, TaskTemplate, checkItems, itemFor, markKey } from '.
 import { Badge, Button, Card, Empty, ErrorNote, Field, IconButton, Input, Modal, Progress, SectionTitle, Select, Switch, Textarea, cx, isValidUrl, normalizeUrl, toast } from '../ui/kit';
 import { useData } from './data';
 import { FormatBar, Rich, plainText } from '../ui/RichText';
+import { YouTubeEmbed, youtubeId } from '../ui/YouTube';
+import { CommentThread } from '../ui/Comments';
 
 // 줄 하나를 할 학생 수 (미션 대상과 줄 대상이 모두 맞는 학생)
 const itemTotal = (t: Task, i: MissionItem, sids: string[]) => sids.filter((sid) => isTarget(t, sid) && itemFor(i, sid)).length;
@@ -100,6 +102,7 @@ function MissionCard({ task: t, onEdit }: { task: Task; onEdit: () => void }) {
           <p className="text-[15px] text-ink-2 whitespace-pre-wrap break-words"><Rich text={t.notice} /></p>
         </div>
       )}
+      {t.video && <YouTubeEmbed url={t.video} />}
       <ul className="space-y-1.5">
         {t.items.map((i) => {
           const tot = itemTotal(t, i, sids);
@@ -135,6 +138,19 @@ function MissionCard({ task: t, onEdit }: { task: Task; onEdit: () => void }) {
           <Progress value={allDone} max={total} tone={total && allDone >= total ? 'ok' : 'brand'} label={`${t.title} 모두 끝낸 학생`} />
         </div>
       )}
+      <CommentThread
+        api={d.api}
+        cid={d.classId}
+        tid={t.id}
+        me="teacher"
+        canWrite
+        canDeleteAll
+        nameOf={(sid) => {
+          const st = d.students.find((s) => s.sid === sid);
+          return st ? `${st.number}번 ${st.name}` : `${sid.slice(1)}번`;
+        }}
+      />
+      {!t.comments && <p className="text-xs text-ink-3 -mt-1">학생 댓글은 닫혀 있어요. ‘고치기’에서 열 수 있어요.</p>}
       <div className="flex flex-wrap gap-2 mt-auto pt-1">
         <Button size="sm" variant="ghost" icon={<Pencil size={15} />} onClick={onEdit}>
           고치기
@@ -229,6 +245,8 @@ function MissionEditor({ initial, onClose }: { initial: Partial<Task>; onClose: 
   const [due, setDue] = useState(initial.due || today());
   const [picking, setPicking] = useState<MissionItem | null>(null);
   const [linkUrl, setLinkUrl] = useState(initial.linkUrl || '');
+  const [video, setVideo] = useState(initial.video || '');
+  const [comments, setComments] = useState(initial.comments ?? false);
   const [asTemplate, setAsTemplate] = useState(false);
   const [bulk, setBulk] = useState(false);
   const [bulkText, setBulkText] = useState('');
@@ -261,13 +279,15 @@ function MissionEditor({ initial, onClose }: { initial: Partial<Task>; onClose: 
     if (!due) return setError('날짜를 골라 주세요.');
     const url = linkUrl ? normalizeUrl(linkUrl) : '';
     if (url && !isValidUrl(url)) return setError('바로가기 주소를 확인해 주세요.');
+    const vid = video.trim() ? normalizeUrl(video.trim()) : '';
+    if (vid && !youtubeId(vid)) return setError('유튜브 영상 주소를 확인해 주세요. (예: https://youtu.be/…)');
     setBusy(true);
     setError('');
     try {
       const tg = initial.targets || null; // 예전 자료의 미션 전체 대상은 그대로 둠
       const total = tg ? tg.length : d.students.length;
       const prev = initial.id ? d.tasks.find((t) => t.id === initial.id) : undefined;
-      await d.api.saveTask(d.classId, { id: initial.id, createdAt: initial.createdAt, title: title.trim(), notice: notice.trim(), items: clean, due, targets: tg, linkUrl: url }, total, prev);
+      await d.api.saveTask(d.classId, { id: initial.id, createdAt: initial.createdAt, title: title.trim(), notice: notice.trim(), items: clean, due, targets: tg, linkUrl: url, video: vid, comments }, total, prev);
       if (asTemplate) await d.api.saveTemplate(d.classId, { title: title.trim(), notice: notice.trim(), items: clean.map((i) => ({ ...i, targets: null })), linkUrl: url });
       toast(initial.id ? '공지·미션을 고쳤어요.' : '공지·미션을 올렸어요.');
       onClose();
@@ -486,6 +506,11 @@ function MissionEditor({ initial, onClose }: { initial: Partial<Task>; onClose: 
           </div>
         )}
 
+        <Field label="유튜브 영상 (선택)" hint="유튜브에서 ‘공유’를 눌러 복사한 주소를 붙여 넣으세요. 학생 화면과 TV 화면에서 바로 재생돼요.">
+          <Input value={video} onChange={(e) => setVideo(e.target.value)} placeholder="https://youtu.be/…" inputMode="url" aria-label="유튜브 영상 주소" />
+          {video.trim() && (youtubeId(video) ? <YouTubeEmbed url={video} className="mt-2 max-w-md" /> : <p className="text-sm text-bad mt-1.5">유튜브 영상 주소가 아니에요.</p>)}
+        </Field>
+
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="관련 바로가기 (선택)">
             <Select value={d.links.some((l) => l.url === linkUrl) ? linkUrl : linkUrl ? '__custom' : ''} onChange={(e) => setLinkUrl(e.target.value === '__custom' ? linkUrl || 'https://' : e.target.value)}>
@@ -500,6 +525,7 @@ function MissionEditor({ initial, onClose }: { initial: Partial<Task>; onClose: 
             {linkUrl && !d.links.some((l) => l.url === linkUrl) && <Input className="mt-2" value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://" inputMode="url" />}
           </Field>
           <div className="flex flex-col items-start gap-3 sm:pt-8">
+            <Switch checked={comments} onChange={setComments} label="학생 댓글 받기" />
             {!initial.id && <Switch checked={asTemplate} onChange={setAsTemplate} label="템플릿으로도 저장" />}
           </div>
         </div>

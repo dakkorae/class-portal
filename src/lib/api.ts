@@ -15,6 +15,7 @@
 import { Data, DEL, NOW, PermissionError, Store, WriteOp, inc, ts } from './store';
 import { adminKeyHash, normalizeCode, pinHash, randomCode, randomId, randomToken, resetCodeHash, teacherKeyHash } from './hash';
 import {
+  Comment,
   CalEvent,
   ClassInfo,
   InviteCode,
@@ -76,6 +77,8 @@ const toTask = (id: string, d: Data): Task => ({
   due: String(d.due || ''),
   targets: (d.targets as string[] | null) ?? null,
   linkUrl: String(d.linkUrl || ''),
+  video: String(d.video || ''),
+  comments: d.comments === true,
   createdAt: Number(d.createdAt) || 0
 });
 
@@ -109,7 +112,10 @@ export function createApi(store: Store) {
     const refs = Object.keys((info.refs as Data) || {});
     const paths: string[] = [];
     for (let n = 1; n <= max; n++) for (const col of ['students', 'pins', 'status']) paths.push(C(cid, `${col}/s${n}`));
-    for (const id of refs) paths.push(C(cid, `tasks/${id}`), C(cid, `notices/${id}`));
+    for (const id of refs) {
+      (await store.list(C(cid, `tasks/${id}/comments`)).catch(() => [])).forEach((c) => paths.push(C(cid, `tasks/${id}/comments/${c.id}`)));
+      paths.push(C(cid, `tasks/${id}`), C(cid, `notices/${id}`));
+    }
     for (const col of ['members', 'screens']) (await store.list(C(cid, col))).forEach((d) => paths.push(C(cid, `${col}/${d.id}`)));
     (await store.list(C(cid, 'teachers'))).filter((d) => d.id !== keepTeacher).forEach((d) => paths.push(C(cid, `teachers/${d.id}`)));
     paths.push(
@@ -374,7 +380,7 @@ export function createApi(store: Store) {
     // 미션 저장 + 실시간 요약과 완료 체크 칸 목록을 함께 바꿈 (prev: 고치기 전 미션, 없어진 칸을 지우려고)
     async saveTask(cid: string, task: Omit<Task, 'id' | 'createdAt'> & { id?: string; createdAt?: number }, total: number, prev?: Task) {
       const id = task.id || randomId();
-      const data = { title: task.title, notice: task.notice || '', items: task.items, due: task.due, targets: task.targets, linkUrl: task.linkUrl, id, createdAt: task.createdAt || Date.now() };
+      const data = { title: task.title, notice: task.notice || '', items: task.items, due: task.due, targets: task.targets, linkUrl: task.linkUrl, video: task.video || '', comments: !!task.comments, id, createdAt: task.createdAt || Date.now() };
       const live: Data = { ['tasks.' + id]: liveTaskOf(task, total) };
       const keep = new Set(checkItems(task).map((i) => i.id));
       for (const i of checkItems(task)) live['checks.' + markKey(id, i.id)] = true;
@@ -394,6 +400,23 @@ export function createApi(store: Store) {
         { type: 'update', path: C(cid), data: { ['refs.' + task.id]: DEL } },
         { type: 'update', path: C(cid, 'public/live'), data: live }
       ]);
+      // 댓글도 지움 (10개씩)
+      const cs = (await store.list(C(cid, `tasks/${task.id}/comments`)).catch(() => [])).map((c) => C(cid, `tasks/${task.id}/comments/${c.id}`));
+      for (let i = 0; i < cs.length; i += 10) await store.write(cs.slice(i, i + 10).map((path) => ({ type: 'delete' as const, path })));
+    },
+    // ===== 공지 댓글 (교사·학생) =====
+    watchComments(cid: string, tid: string, cb: (list: Comment[]) => void, onError?: (e: unknown) => void) {
+      return store.watchList(
+        C(cid, `tasks/${tid}/comments`),
+        (items) => cb(items.map((i) => ({ id: i.id, sid: String(i.data.sid || ''), text: String(i.data.text || ''), at: Number(i.data.at) || 0 })).sort((a, b) => a.at - b.at)),
+        onError
+      );
+    },
+    async addComment(cid: string, tid: string, sid: string, text: string) {
+      await store.write([{ type: 'set', path: C(cid, `tasks/${tid}/comments/${randomId()}`), data: { sid, text: text.trim().slice(0, 300), at: NOW } }]);
+    },
+    async deleteComment(cid: string, tid: string, id: string) {
+      await store.write([{ type: 'delete', path: C(cid, `tasks/${tid}/comments/${id}`) }]);
     },
     watchStatuses(cid: string, cb: (map: Record<string, StudentStatus>) => void, onError?: (e: unknown) => void) {
       return store.watchList(

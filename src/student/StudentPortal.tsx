@@ -12,6 +12,8 @@ import { KIND_TONE, MonthGrid, itemsByDay, monthRange } from '../ui/calendar';
 import { SchoolToday, useSchoolSchedule } from '../ui/school';
 import DateNav from '../ui/DateNav';
 import { Rich } from '../ui/RichText';
+import { YouTubeEmbed } from '../ui/YouTube';
+import { CommentThread } from '../ui/Comments';
 import { ThemeCard } from '../ui/ThemePicker';
 
 type Tab = 'home' | 'links' | 'calendar' | 'me';
@@ -199,7 +201,7 @@ export default function StudentPortal({ session, onSignedOut }: { session: Stude
               />
               <DateNav value={day} onChange={setDay} marked={marked} />
               {(() => {
-                const notices = todo.filter((t) => t.notice);
+                const notices = todo.filter((t) => t.notice || t.video || t.comments);
                 const tasks = todo.filter((t) => itemsFor(t, sid).length > 0);
                 if (!notices.length && !tasks.length)
                   return (
@@ -218,7 +220,9 @@ export default function StudentPortal({ session, onSignedOut }: { session: Stude
                             <p className="text-sm font-bold text-brand-strong flex items-center gap-1.5 mb-1.5">
                               <Megaphone size={16} /> 공지 · {t.title}
                             </p>
-                            <p className="text-[17px] leading-relaxed text-ink whitespace-pre-wrap break-words"><Rich text={t.notice} /></p>
+                            {t.notice && <p className="text-[17px] leading-relaxed text-ink whitespace-pre-wrap break-words"><Rich text={t.notice} /></p>}
+                            {t.video && <YouTubeEmbed url={t.video} className="mt-3" />}
+                            {api && <CommentThread api={api} cid={classId} tid={t.id} me={sid} canWrite={t.comments} nameOf={(x) => `${x.slice(1)}번`} className="mt-3" />}
                           </Card>
                         ))}
                       </div>
