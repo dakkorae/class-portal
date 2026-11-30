@@ -99,6 +99,8 @@ npx firebase emulators:exec --only firestore --project demo-portal "node rules-t
 
 16. (11/30) 번호 뽑기 효과음 · 공지 댓글(게시물마다 ‘학생 댓글 받기’, 규칙·시험 추가 → 158가지) · 공지에 유튜브 영상(학생·교사·교실 화면에서 재생) · 판서 굵게·밑줄·글자색·형광펜. 굵게는 고운돋움에 굵은 모양이 없어 `.rt-bold` 테두리로 두껍게 보이게 함.
 
+17. (11/30) 굵게가 너무 두꺼워 알아보기 힘들다는 의견 → `.rt-bold` 테두리를 0.05em → 글꼴별 `--bold-stroke`(고운돋움 0.022em, 원래 두꺼운 주아·도현 0.008em, 굵은 모양이 있는 글꼴 0)로 줄이고 굵기 800→700.
+
 ## 작업 환경 메모 (클라우드 세션)
 - 이 저장소 전용 클라우드 환경 `class-portal`(Firebase 주소들 + `open.neis.go.kr` 허용). `web.app`·`vercel.app` 주소와 글꼴 CDN은 열리지 않음 → 실제 서버 시험은 `npm run build` 후 `dist` 를 `python3 -m http.server` 로 띄워 Playwright로(서버는 진짜 Firebase에 연결됨). Playwright 는 `chromium.launch({ proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } })` + `ignoreHTTPSErrors` 로 띄워야 나이스·Firebase 에 닿음.
 - 시험용 개설 코드는 소유자 토큰 REST 로 `inviteCodes/TEST-…` 를 만들고, 끝나면 지움. **사용자의 학급(MYEQZ6)·개설 코드(N35Q-RJ8W)는 건드리지 않음.**

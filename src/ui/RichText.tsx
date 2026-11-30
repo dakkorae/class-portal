@@ -27,7 +27,7 @@ export function renderRich(text: string, key = 'r'): ReactNode[] {
     }
     if (m.index) out.push(rest.slice(0, m.index));
     const k = `${key}-${n++}`;
-    if (m[1] !== undefined) out.push(<strong key={k} className="rt-bold font-extrabold">{renderRich(m[1], k)}</strong>);
+    if (m[1] !== undefined) out.push(<strong key={k} className="rt-bold">{renderRich(m[1], k)}</strong>);
     else if (m[2] !== undefined) out.push(<u key={k} className="underline decoration-2 underline-offset-[0.18em]">{renderRich(m[2], k)}</u>);
     else out.push(<span key={k} className={COLOR_CLS[m[3]]}>{renderRich(m[4], k)}</span>);
     rest = rest.slice(m.index + m[0].length);

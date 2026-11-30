@@ -140,13 +140,15 @@ export interface FontOption {
   family: string;
   desc: string;
   load?: () => Promise<unknown>;
+  // 꾸미기 '굵게'에 더하는 테두리 두께: 굵은 모양이 없는 글꼴만 살짝, 원래 두꺼운 글꼴은 아주 조금, 굵은 모양이 있으면 0
+  boldStroke?: string;
 }
 export const FONTS: FontOption[] = [
-  { id: 'gowun-dodum', name: '고운돋움', family: '"Gowun Dodum"', desc: '부드럽고 단정한' },
+  { id: 'gowun-dodum', name: '고운돋움', family: '"Gowun Dodum"', desc: '부드럽고 단정한', boldStroke: '0.022em' },
   { id: 'nanum-gothic', name: '나눔고딕', family: '"Nanum Gothic"', desc: '익숙하고 또렷한', load: () => Promise.all([import('@fontsource/nanum-gothic/400.css'), import('@fontsource/nanum-gothic/700.css'), import('@fontsource/nanum-gothic/800.css')]) },
   { id: 'noto-sans-kr', name: '본고딕', family: '"Noto Sans KR"', desc: '깔끔한 기본 글꼴', load: () => Promise.all([import('@fontsource/noto-sans-kr/400.css'), import('@fontsource/noto-sans-kr/700.css')]) },
-  { id: 'jua', name: '주아', family: 'Jua', desc: '동글동글 귀여운', load: () => import('@fontsource/jua/400.css') },
-  { id: 'do-hyeon', name: '도현', family: '"Do Hyeon"', desc: '굵고 힘 있는', load: () => import('@fontsource/do-hyeon/400.css') },
+  { id: 'jua', name: '주아', family: 'Jua', desc: '동글동글 귀여운', boldStroke: '0.008em', load: () => import('@fontsource/jua/400.css') },
+  { id: 'do-hyeon', name: '도현', family: '"Do Hyeon"', desc: '굵고 힘 있는', boldStroke: '0.008em', load: () => import('@fontsource/do-hyeon/400.css') },
   { id: 'gaegu', name: '개구', family: 'Gaegu', desc: '손글씨 느낌', load: () => Promise.all([import('@fontsource/gaegu/400.css'), import('@fontsource/gaegu/700.css')]) },
   { id: 'gowun-batang', name: '고운바탕', family: '"Gowun Batang"', desc: '책 같은 바탕체', load: () => Promise.all([import('@fontsource/gowun-batang/400.css'), import('@fontsource/gowun-batang/700.css')]) },
   { id: 'system', name: '기기 기본', family: '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif', desc: '기기에 들어 있는 글꼴' }
@@ -174,7 +176,8 @@ export function applyAppearance(skinId: string, fontId: string = 'auto') {
     '--shadow-pop': s.shape.shadowPop || '0 18px 44px -12px rgb(60 40 80 / 0.3)',
     '--btn-radius': s.shape.radius[4] === '0' ? '0' : s.shape.radius === ROUND ? '999px' : s.shape.radius[2],
     '--brand-grad': s.look.brandGrad, '--bar': s.look.bar, '--aurora': s.look.aurora,
-    '--font-sans': f.family + FALLBACK
+    '--font-sans': f.family + FALLBACK,
+    '--bold-stroke': f.boldStroke || '0px'
   };
   for (const [k, v] of Object.entries(vars)) r.style.setProperty(k, v);
   r.style.colorScheme = s.dark ? 'dark' : 'light';

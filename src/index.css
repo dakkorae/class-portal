@@ -327,12 +327,12 @@ body {
 .rt-purple { color: color-mix(in srgb, #8e4ec6 78%, var(--b-ink, var(--c-ink))); }
 .rt-mark { background: rgb(255 214 0 / 0.45); border-radius: 0.2em; padding: 0 0.12em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
-/* 굵게: 글꼴에 굵은 모양이 없어도(고운돋움 등) 확실히 두껍게 보이도록 테두리를 더함 */
+/* 굵게: 글꼴에 굵은 모양이 없어도(고운돋움 등) 두껍게 보이도록 얇은 테두리를 더함. 두께는 글꼴마다 --bold-stroke (skins.ts) */
 .rt-bold,
 .write-area b,
 .write-area strong {
-  font-weight: 800;
-  -webkit-text-stroke: 0.05em currentColor;
+  font-weight: 700;
+  -webkit-text-stroke: var(--bold-stroke, 0.022em) currentColor;
   paint-order: stroke fill;
 }
 .write-area u {
