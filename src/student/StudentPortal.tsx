@@ -201,7 +201,9 @@ export default function StudentPortal({ session, onSignedOut }: { session: Stude
               />
               <DateNav value={day} onChange={setDay} marked={marked} />
               {(() => {
-                const notices = todo.filter((t) => t.notice || t.video || t.comments);
+                const hasCard = (t: Task) => !!(t.notice || t.video || t.comments);
+                // 공지·영상·댓글이 없고 내 미션 줄도 없지만 바로가기만 있는 게시물도 공지 카드로 보여 줌
+                const notices = todo.filter((t) => hasCard(t) || (t.linkUrl && !itemsFor(t, sid).length));
                 const tasks = todo.filter((t) => itemsFor(t, sid).length > 0);
                 if (!notices.length && !tasks.length)
                   return (
@@ -222,6 +224,7 @@ export default function StudentPortal({ session, onSignedOut }: { session: Stude
                             </p>
                             {t.notice && <p className="text-[17px] leading-relaxed text-ink whitespace-pre-wrap break-words"><Rich text={t.notice} /></p>}
                             {t.video && <YouTubeEmbed url={t.video} className="mt-3" />}
+                            {t.linkUrl && <LinkButton url={t.linkUrl} />}
                             {api && <CommentThread api={api} cid={classId} tid={t.id} me={sid} canWrite={t.comments} nameOf={(x) => `${x.slice(1)}번`} className="mt-3" />}
                           </Card>
                         ))}
@@ -232,7 +235,7 @@ export default function StudentPortal({ session, onSignedOut }: { session: Stude
                         {notices.length > 0 && <h3 className="font-bold text-ink-2 mb-2 mt-1 flex items-center gap-1.5"><ListChecks size={17} /> 해야 할 일</h3>}
                         <div className="grid gap-3 lg:grid-cols-2">
                           {tasks.map((t) => (
-                            <MissionCard key={t.id} task={t} sid={sid} status={status} onToggle={(id) => toggleItem(t, id)} />
+                            <MissionCard key={t.id} task={t} sid={sid} status={status} showLink={!notices.includes(t)} onToggle={(id) => toggleItem(t, id)} />
                           ))}
                         </div>
                       </div>
@@ -300,7 +303,16 @@ export default function StudentPortal({ session, onSignedOut }: { session: Stude
   );
 }
 
-function MissionCard({ task, sid, status, onToggle }: { task: Task; sid: string; status: StudentStatus; onToggle: (itemId: string) => void }) {
+// 관련 바로가기 열기 버튼 (공지 카드·미션 카드 공통)
+function LinkButton({ url }: { url: string }) {
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-surface border-2 border-brand/40 text-[15px] font-bold text-brand-strong hover:border-brand hover:bg-brand-soft transition">
+      <ExternalLink size={15} /> 바로가기 열기
+    </a>
+  );
+}
+
+function MissionCard({ task, sid, status, onToggle, showLink = true }: { task: Task; sid: string; status: StudentStatus; onToggle: (itemId: string) => void; showLink?: boolean }) {
   const p = progressOf(task, status, sid);
   return (
     <Card className={cx('p-4 sm:p-5 transition', p.all && 'bg-ok-soft/50 border-ok/25')}>
@@ -343,11 +355,7 @@ function MissionCard({ task, sid, status, onToggle }: { task: Task; sid: string;
           </p>
         </div>
       )}
-      {task.linkUrl && (
-        <a href={task.linkUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-3 text-[15px] font-semibold text-brand-strong hover:underline">
-          <ExternalLink size={15} /> 바로가기 열기
-        </a>
-      )}
+      {showLink && task.linkUrl && <LinkButton url={task.linkUrl} />}
     </Card>
   );
 }

@@ -18,8 +18,8 @@ export type Section = 'home' | 'tv' | 'links' | 'tasks' | 'roles' | 'calendar' |
 
 const NAV: { id: Section; label: string; icon: React.ReactNode }[] = [
   { id: 'home', label: '대시보드', icon: <LayoutDashboard size={19} /> },
-  { id: 'tv', label: 'TV·편의기능', icon: <MonitorUp size={19} /> },
   { id: 'tasks', label: '공지 및 미션', icon: <ListChecks size={19} /> },
+  { id: 'tv', label: 'TV·편의기능', icon: <MonitorUp size={19} /> },
   { id: 'links', label: '바로가기', icon: <SquareArrowOutUpRight size={19} /> },
   { id: 'roles', label: '1인1역', icon: <UsersRound size={19} /> },
   { id: 'calendar', label: '학급 달력', icon: <CalendarDays size={19} /> },
