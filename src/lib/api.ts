@@ -408,12 +408,35 @@ export function createApi(store: Store) {
     watchComments(cid: string, tid: string, cb: (list: Comment[]) => void, onError?: (e: unknown) => void) {
       return store.watchList(
         C(cid, `tasks/${tid}/comments`),
-        (items) => cb(items.map((i) => ({ id: i.id, sid: String(i.data.sid || ''), text: String(i.data.text || ''), at: Number(i.data.at) || 0 })).sort((a, b) => a.at - b.at)),
+        (items) =>
+          cb(
+            items
+              .map((i) => ({
+                id: i.id,
+                sid: String(i.data.sid || ''),
+                name: String(i.data.name || ''),
+                text: String(i.data.text || ''),
+                at: Number(i.data.at) || 0,
+                editedAt: Number(i.data.editedAt) || 0,
+                likes: Object.keys((i.data.likes as Data) || {})
+              }))
+              .sort((a, b) => a.at - b.at)
+          ),
         onError
       );
     },
-    async addComment(cid: string, tid: string, sid: string, text: string) {
-      await store.write([{ type: 'set', path: C(cid, `tasks/${tid}/comments/${randomId()}`), data: { sid, text: text.trim().slice(0, 300), at: NOW } }]);
+    // name: 학생 이름 (규칙이 명단의 이름과 같은지 검사). 선생님은 빈칸
+    async addComment(cid: string, tid: string, sid: string, text: string, name = '') {
+      const data: Data = { sid, text: text.trim().slice(0, 300), at: NOW };
+      if (name) data.name = name;
+      await store.write([{ type: 'set', path: C(cid, `tasks/${tid}/comments/${randomId()}`), data }]);
+    },
+    async editComment(cid: string, tid: string, id: string, text: string) {
+      await store.write([{ type: 'update', path: C(cid, `tasks/${tid}/comments/${id}`), data: { text: text.trim().slice(0, 300), editedAt: NOW } }]);
+    },
+    // 좋아요 누르기/취소 (who: 학생 번호 또는 'teacher')
+    async likeComment(cid: string, tid: string, id: string, who: string, on: boolean) {
+      await store.write([{ type: 'update', path: C(cid, `tasks/${tid}/comments/${id}`), data: { ['likes.' + who]: on ? true : DEL } }]);
     },
     async deleteComment(cid: string, tid: string, id: string) {
       await store.write([{ type: 'delete', path: C(cid, `tasks/${tid}/comments/${id}`) }]);

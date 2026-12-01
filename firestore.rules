@@ -293,21 +293,42 @@ service cloud.firestore {
         allow create, update: if isTeacher(cid);
         allow delete: if canWipe(cid);
 
-        // 공지 댓글 { sid(학생 번호 또는 'teacher'), text(1~300자), at(서버 시각) }: 학생·교사가 읽음
-        // 학생은 교사가 댓글을 열어 둔 게시물에 자기 번호로만 쓰고, 자기 댓글만 지움. 고치기는 없음
+        // 공지 댓글 { sid(학생 번호 또는 'teacher'), name(학생은 명단 이름 그대로), text(1~300자), at(서버 시각), editedAt?, likes?{누른사람:true} }
+        // 학생은 교사가 댓글을 열어 둔 게시물에 자기 번호·자기 이름으로만 쓰고, 자기 댓글만 고치고 지움
+        // 좋아요: 학생·교사 누구나, 자기 칸(학생 번호 또는 'teacher') 하나만 켜고 끔
         match /comments/{coid} {
-          function commentOk() {
-            let d = request.resource.data;
-            return d.keys().hasOnly(['sid', 'text', 'at']) && d.keys().hasAll(['sid', 'text', 'at'])
-              && d.text is string && d.text.size() >= 1 && d.text.size() <= 300
-              && d.at == request.time;
+          function textOk(t) {
+            return t is string && t.size() >= 1 && t.size() <= 300;
+          }
+          function me() {
+            return isTeacher(cid) ? 'teacher' : memberDoc(cid).data.sid;
+          }
+          function isAuthor() {
+            return (resource.data.sid == 'teacher' && isTeacher(cid))
+              || (resource.data.sid != 'teacher' && isStudent(cid, resource.data.sid));
           }
           allow read: if isTeacher(cid) || isMember(cid);
           // 관리자는 학급을 통째로 지울 때 댓글 목록이 필요함 (남김없이 지우려고)
           allow list: if isAdmin();
-          allow create: if commentOk()
-            && ((isTeacher(cid) && request.resource.data.sid == 'teacher')
-                || (isStudent(cid, request.resource.data.sid) && get(cls(cid, 'tasks', tid)).data.get('comments', false) == true));
+          allow create: if request.resource.data.keys().hasOnly(['sid', 'name', 'text', 'at'])
+            && request.resource.data.keys().hasAll(['sid', 'text', 'at'])
+            && textOk(request.resource.data.text)
+            && request.resource.data.at == request.time
+            && ((isTeacher(cid) && request.resource.data.sid == 'teacher' && !('name' in request.resource.data))
+                || (isStudent(cid, request.resource.data.sid)
+                    && get(cls(cid, 'tasks', tid)).data.get('comments', false) == true
+                    && request.resource.data.get('name', '') == get(cls(cid, 'students', request.resource.data.sid)).data.name));
+          allow update: if
+            // 글쓴이가 글 고치기
+            (isAuthor()
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
+              && textOk(request.resource.data.text)
+              && request.resource.data.editedAt == request.time)
+            // 좋아요 켜고 끄기 (자기 칸만)
+            || ((isTeacher(cid) || isMember(cid))
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+              && request.resource.data.likes.diff(resource.data.get('likes', {})).affectedKeys().hasOnly([me()])
+              && request.resource.data.likes.get(me(), true) == true);
           allow delete: if canWipe(cid) || (resource.data.sid is string && resource.data.sid != 'teacher' && isStudent(cid, resource.data.sid));
         }
       }

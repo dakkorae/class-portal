@@ -11,7 +11,7 @@ import { Badge, Button, Card, Empty, ErrorNote, Field, IconButton, Input, Modal,
 import { useData } from './data';
 import { FormatBar, Rich, plainText } from '../ui/RichText';
 import { YouTubeEmbed, youtubeId } from '../ui/YouTube';
-import { CommentThread } from '../ui/Comments';
+import { CommentThread, studentNameOf } from '../ui/Comments';
 
 // 줄 하나를 할 학생 수 (미션 대상과 줄 대상이 모두 맞는 학생)
 const itemTotal = (t: Task, i: MissionItem, sids: string[]) => sids.filter((sid) => isTarget(t, sid) && itemFor(i, sid)).length;
@@ -145,10 +145,11 @@ function MissionCard({ task: t, onEdit }: { task: Task; onEdit: () => void }) {
         me="teacher"
         canWrite
         canDeleteAll
-        nameOf={(sid) => {
-          const st = d.students.find((s) => s.sid === sid);
-          return st ? `${st.number}번 ${st.name}` : `${sid.slice(1)}번`;
+        nameOf={(c) => {
+          const st = d.students.find((s) => s.sid === c.sid);
+          return st ? `${st.number}번 ${st.name}` : studentNameOf(c);
         }}
+        roster={d.students.filter((s) => isTarget(t, s.sid))}
       />
       {!t.comments && <p className="text-xs text-ink-3 -mt-1">학생 댓글은 닫혀 있어요. ‘고치기’에서 열 수 있어요.</p>}
       <div className="flex flex-wrap gap-2 mt-auto pt-1">

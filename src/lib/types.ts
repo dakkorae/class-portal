@@ -83,8 +83,11 @@ export interface Task {
 export interface Comment {
   id: string;
   sid: string;
+  name: string; // 쓸 때의 학생 이름 (예전 댓글·선생님은 '')
   text: string;
   at: number;
+  editedAt: number; // 고친 때 (안 고쳤으면 0)
+  likes: string[]; // 좋아요 누른 사람 (학생 번호 또는 'teacher')
 }
 
 export interface TaskTemplate {

@@ -13,7 +13,7 @@ import { SchoolToday, useSchoolSchedule } from '../ui/school';
 import DateNav from '../ui/DateNav';
 import { Rich } from '../ui/RichText';
 import { YouTubeEmbed } from '../ui/YouTube';
-import { CommentThread } from '../ui/Comments';
+import { CommentThread, studentNameOf } from '../ui/Comments';
 import { ThemeCard } from '../ui/ThemePicker';
 
 type Tab = 'home' | 'links' | 'calendar' | 'me';
@@ -225,7 +225,7 @@ export default function StudentPortal({ session, onSignedOut }: { session: Stude
                             {t.notice && <p className="text-[17px] leading-relaxed text-ink whitespace-pre-wrap break-words"><Rich text={t.notice} /></p>}
                             {t.video && <YouTubeEmbed url={t.video} className="mt-3" />}
                             {t.linkUrl && <LinkButton url={t.linkUrl} />}
-                            {api && <CommentThread api={api} cid={classId} tid={t.id} me={sid} canWrite={t.comments} nameOf={(x) => `${x.slice(1)}번`} className="mt-3" />}
+                            {api && <CommentThread api={api} cid={classId} tid={t.id} me={sid} myName={me?.name || ''} canWrite={t.comments} nameOf={studentNameOf} className="mt-3" />}
                           </Card>
                         ))}
                       </div>

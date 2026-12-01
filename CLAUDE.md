@@ -30,7 +30,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `src/ui/DateNav.tsx` | 날짜 이동(‹ 날짜 › · 달력 팝업 · 오늘로). 미션은 교사·학생 모두 이것으로 날짜별로 봄. 학생 홈의 급식 카드도 고른 날짜를 따라감(`SchoolToday day`) |
 | `src/ui/tiles.ts` · `index.css .tile3d` | 바로가기 3D 타일 아이콘. 분류 13개(UOI·국어·수학·사회·과학·영어·도덕·체육·음악·미술·실과·게임·기타) × 그림 16개, 타일 색은 바로가기 분류 색 우선 |
 | `src/ui/RichText.tsx` · `index.css .rt-*` | 공지·미션 글 꾸미기: 글 안 표시 `**굵게**` `__밑줄__` `{빨강|주황|초록|파랑|보라|형광}글{/}` → `Rich` 가 React 요소로 바꿔 보여 줌(HTML 안 씀). `FormatBar`(편집기 위 꾸미기 막대, 고른 글자를 감쌈), `plainText`(미리보기·CSV용 표시 빼기) |
-| `src/ui/YouTube.tsx` · `src/ui/Comments.tsx` | 유튜브 주소 → 영상 ID(`youtubeId`: watch·youtu.be·shorts·embed·live, `t=` 시작 시각) → `youtube-nocookie` 로 넣기 · 공지 댓글(`CommentThread`: 교사는 ‘N번 이름’, 학생 화면은 친구를 ‘N번’으로만, 자기 것은 ‘나’) |
+| `src/ui/YouTube.tsx` · `src/ui/Comments.tsx` | 유튜브 주소 → 영상 ID(`youtubeId`: watch·youtu.be·shorts·embed·live, `t=` 시작 시각) → `youtube-nocookie` 로 넣기 · 공지 댓글(`CommentThread`: 교사는 지금 명단의 ‘N번 이름’, 학생 화면은 댓글에 저장된 ‘N번 이름’(`studentNameOf`, 예전 댓글은 번호만), 자기 것은 ‘나’ · 자기 댓글 고치기(‘(고침)’ 표시) · 좋아요(하트, 누구나 자기 칸 하나) · 교사 화면 ‘댓글 안 쓴 학생 N명’ 버튼(게시물 대상 학생 중 댓글 없는 학생)) |
 | `src/ui/calendar.tsx` | 달력 칸(MonthGrid), 일정 펼치기 |
 | `src/board/BoardApp.tsx` · `LateTimer.tsx` | 교실 화면(‘TV·편의기능’ 탭에서 엶): 공지·미션 크게(완료 인원, 유튜브 영상) · 판서(키보드로 크게 쓰기 `WriteView`: contentEditable + execCommand 로 굵게·밑줄·글자색 5·형광펜, 이 기기에만 `board_write_html` 저장, 불러올 때 `cleanHtml` 로 허용 모양만 남김, 붙여 넣기는 글자만 + 어느 화면에서나 펜·지우개·되돌리기) · 번호 뽑기 효과음(Web Audio 똑딱→짜잔, 끄기 가능 `board_sfx`) · 타이머 · 번호 뽑기 · 지각생 하교 타이머(사용자가 준 HTML을 React로 옮겨 교실 화면 테마 색 `--b-*` 에 맞춤, 종소리는 Web Audio 도·미·솔 5번, 서버 저장 없음), 솜사탕/칠판/검정/흰색 테마. 1인1역은 교실 화면에서 뺌 |
 | `src/student/*` | JoinFlow(코드→번호→PIN→이름), StudentPortal(홈[공지 및 미션·급식·일정]·바로가기·달력·나), PinPad |
@@ -38,10 +38,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `src/admin/AdminApp.tsx` | 관리자 |
 | `src/ui/kit.tsx` | 버튼(둥근 알약 모양, 주 버튼은 분홍→보라 그라데이션)·카드(2px 분홍 테두리)·입력·모달·토스트 등. 색은 이름 붙은 토큰(`bg-surface`, `text-ink-3`, `bg-brand` …)만 씀 → 어두운 화면 자동 |
 | `src/index.css` | **디자인 테마 ‘솜사탕 파스텔’**(사용자가 시안 A-1 선택): 글꼴 고운돋움(`@fontsource/gowun-dodum`, 앱에 함께 묶어 배포), `:root` 색 토큰(분홍 brand #df5f9f, 글자 보라빛 #4e3e5e), 어두운 화면은 짙은 자두색, 모서리 반경 키움(`--radius-*`), `.bg-aurora`(무지개 파스텔 번짐), `.bg-brand-gradient`, `.bg-rainbow`(진행 막대) |
-| `firestore.rules` · `scripts/rules-test.mjs` | 보안 규칙 · 자동 시험(158가지) |
+| `firestore.rules` · `scripts/rules-test.mjs` | 보안 규칙 · 자동 시험(177가지) |
 
 ## 서버 자료 (`classes/{학급코드}/…`)
-학급 문서 `{name, inviteCode, createdAt, maxStudents, refs}`(교사·관리자만 읽음) · `public/roster {name, maxStudents, claimed}`(누구나: 입장 화면) · `public/live {now, notices(요약), tasks(미션 요약: title·due·total·items·targets), checks{완료칸:true}, done{완료칸:인원}}`(학생·TV·교사) · `public/links {items}` · `public/school`(나이스 학교·학년·반·인증키) · `public/roles {items, weeks:{월요일:{역할ID:[sid]}}}` · `public/calendar {items}` · `tasks/{id} {title, notice(공지 글), items:[{id,text,check,sub,targets?}], due(=날짜), targets(예전 자료용, 새로는 null), linkUrl, video(유튜브 주소), comments(학생 댓글 허용)}` · `tasks/{id}/comments/{id} {sid(학생 번호 또는 'teacher'), text(1~300자), at}`(학생·교사 읽음, 관리자는 학급 삭제용 목록만. 학생은 열린 게시물에 자기 번호로만 쓰고 자기 것만 지움, 교사는 모두 지움. 게시물·학급을 지울 때 함께 지움) · `notices/{id}`(그림 data URL 포함, 학생은 게시 시각 지난 것만) · `status/{sid} {tasks:{미션ID_줄ID:{state,at}}, reads, last}` · `students/{sid}`(본인·교사) · `pins/{sid}`·`secrets/teacher·reset`(읽기 불가) · `secrets/tv`(교사) · `teachers|members|screens/{기기}` · `private/templates`. 최상위 `config/admin`, `admins`, `inviteCodes`.
+학급 문서 `{name, inviteCode, createdAt, maxStudents, refs}`(교사·관리자만 읽음) · `public/roster {name, maxStudents, claimed}`(누구나: 입장 화면) · `public/live {now, notices(요약), tasks(미션 요약: title·due·total·items·targets), checks{완료칸:true}, done{완료칸:인원}}`(학생·TV·교사) · `public/links {items}` · `public/school`(나이스 학교·학년·반·인증키) · `public/roles {items, weeks:{월요일:{역할ID:[sid]}}}` · `public/calendar {items}` · `tasks/{id} {title, notice(공지 글), items:[{id,text,check,sub,targets?}], due(=날짜), targets(예전 자료용, 새로는 null), linkUrl, video(유튜브 주소), comments(학생 댓글 허용)}` · `tasks/{id}/comments/{id} {sid(학생 번호 또는 'teacher'), name(학생은 명단 이름과 같아야 함, 교사는 없음), text(1~300자), at, editedAt?, likes?{학생번호|teacher:true}}`(학생·교사 읽음, 관리자는 학급 삭제용 목록만. 학생은 열린 게시물에 자기 번호·자기 이름으로만 쓰고 자기 것만 고치고(text·editedAt만) 지움, 교사는 자기 것 고치고 모두 지움. 좋아요는 자기 칸 하나만 켜고 끔. 게시물·학급을 지울 때 함께 지움) · `notices/{id}`(그림 data URL 포함, 학생은 게시 시각 지난 것만) · `status/{sid} {tasks:{미션ID_줄ID:{state,at}}, reads, last}` · `students/{sid}`(본인·교사) · `pins/{sid}`·`secrets/teacher·reset`(읽기 불가) · `secrets/tv`(교사) · `teachers|members|screens/{기기}` · `private/templates`. 최상위 `config/admin`, `admins`, `inviteCodes`.
 
 ## 원칙
 - 학생 이름은 **교사만 바꿈**(학생은 처음 참여 때 교사가 넣은 이름을 확인만, 교사가 비워 둔 번호만 한 번 직접 씀 — 규칙이 막음). 학생 이름은 본인·교사만 봄. TV·로그인 번호 버튼에는 이름 없음. 교사 화면 가림 모드(`.privacy .pii` 흐림).
@@ -102,6 +102,8 @@ npx firebase emulators:exec --only firestore --project demo-portal "node rules-t
 17. (11/30) 굵게가 너무 두꺼워 알아보기 힘들다는 의견 → `.rt-bold` 테두리를 0.05em → 글꼴별 `--bold-stroke`(고운돋움 0.022em, 원래 두꺼운 주아·도현 0.008em, 굵은 모양이 있는 글꼴 0)로 줄이고 굵기 800→700.
 
 18. (11/30) 교사 메뉴 순서: 대시보드 → 공지 및 미션 → TV·편의기능 · 학생 홈에서 공지에 단 ‘관련 바로가기’가 안 보이던 것(미션 카드에만 있었음) → 공지 카드에 ‘바로가기 열기’ 버튼(공지 카드가 있으면 미션 카드에는 다시 안 보임, 공지 글 없이 바로가기만 있는 게시물도 카드로).
+
+19. (12/1) 공지 댓글: 학생 화면에도 친구 이름(사용자 요청, 댓글에 쓸 때의 이름 저장 — 규칙이 명단 이름과 같은지 검사) · 자기 댓글 고치기 · 좋아요 · 교사 ‘댓글 안 쓴 학생’ 버튼. 규칙 177가지 통과(공지 시험의 ‘1초 전 게시’가 에뮬레이터 시계 늦음으로 실패해 1분 전으로). 실제 서버 시험(교사+학생 2명 다른 기기) 후 시험 학급·TEST-E2E4 지움. 사용자 학급 MYEQZ6 에 실제 댓글 18개 있음(건드리지 않음).
 
 ## 작업 환경 메모 (클라우드 세션)
 - 이 저장소 전용 클라우드 환경 `class-portal`(Firebase 주소들 + `open.neis.go.kr` 허용). `web.app`·`vercel.app` 주소와 글꼴 CDN은 열리지 않음 → 실제 서버 시험은 `npm run build` 후 `dist` 를 `python3 -m http.server` 로 띄워 Playwright로(서버는 진짜 Firebase에 연결됨). Playwright 는 `chromium.launch({ proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } })` + `ignoreHTTPSErrors` 로 띄워야 나이스·Firebase 에 닿음.

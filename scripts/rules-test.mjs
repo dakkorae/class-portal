@@ -177,28 +177,52 @@ await ok('A 되돌리기', markDone(A, 's1', K, 'todo', -1));
 await ok('A 다시 완료', markDone(A, 's1', K, 'done', 1));
 await no('학생이 기록에 메모 넣기', setDoc(c(A, 'status/s1'), { tasks: { [K]: { state: 'done', note: 'x', at: serverTimestamp() } }, last: K }, { merge: true }));
 await no('한 번에 두 칸 체크', setDoc(c(A, 'status/s1'), { tasks: { a_1: { state: 'done', at: serverTimestamp() }, a_2: { state: 'done', at: serverTimestamp() } }, last: 'a_1' }, { merge: true }));
-// ---------- 8-1. 공지 댓글 ----------
-const cm = (db, id, sid, text = '좋아요') => setDoc(c(db, 'tasks/t1/comments/' + id), { sid, text, at: serverTimestamp() });
+// ---------- 8-1. 공지 댓글 (이름·고치기·좋아요) ----------
+const NM = { s1: '김하늘', s2: '구름' };
+const cm = (db, id, sid, text = '좋아요', name = NM[sid]) => setDoc(c(db, 'tasks/t1/comments/' + id), name === undefined ? { sid, text, at: serverTimestamp() } : { sid, name, text, at: serverTimestamp() });
+const cmd = (db, id) => c(db, 'tasks/t1/comments/' + id);
 await no('댓글 닫힌 게시물에 학생 댓글', cm(A, 'k0', 's1'));
 await ok('교사가 댓글 열기', updateDoc(c(T, 'tasks/t1'), { comments: true }));
-await ok('학생 A 댓글', cm(A, 'k1', 's1'));
+await ok('학생 A 댓글(자기 이름)', cm(A, 'k1', 's1'));
+await no('A가 다른 이름으로 댓글', cm(A, 'k1b', 's1', '안녕', '구름'));
+await no('A가 이름 없이 댓글', cm(A, 'k1c', 's1', '안녕', null));
 await no('A가 B 번호로 댓글', cm(A, 'k2', 's2'));
-await no('A가 선생님 이름으로 댓글', cm(A, 'k3', 'teacher'));
+await no('A가 선생님으로 댓글', cm(A, 'k3', 'teacher', 'x', undefined));
 await no('빈 댓글', cm(A, 'k4', 's1', ''));
 await no('301자 댓글', cm(A, 'k5', 's1', 'ㄱ'.repeat(301)));
-await no('시각을 속인 댓글', setDoc(c(A, 'tasks/t1/comments/k6'), { sid: 's1', text: 'x', at: Timestamp.fromMillis(1) }));
-await no('댓글에 다른 칸 넣기', setDoc(c(A, 'tasks/t1/comments/k7'), { sid: 's1', text: 'x', at: serverTimestamp(), name: '김' }));
-await ok('교사 댓글', cm(T, 'k8', 'teacher', '잘했어요'));
+await no('시각을 속인 댓글', setDoc(cmd(A, 'k6'), { sid: 's1', name: '김하늘', text: 'x', at: Timestamp.fromMillis(1) }));
+await no('댓글에 다른 칸 넣기', setDoc(cmd(A, 'k7'), { sid: 's1', name: '김하늘', text: 'x', at: serverTimestamp(), likes: { s1: true } }));
+await ok('교사 댓글', cm(T, 'k8', 'teacher', '잘했어요', undefined));
+await no('교사 댓글에 이름 넣기', cm(T, 'k8b', 'teacher', '잘했어요', '선생'));
 await no('교사가 학생 번호로 댓글', cm(T, 'k9', 's2'));
 await no('외부인 댓글', cm(X, 'k10', 's1'));
 await no('외부인이 댓글 읽기', getDocs(collection(X, 'classes/C1/tasks/t1/comments')));
 await ok('학생 B가 댓글 읽기', getDocs(collection(B, 'classes/C1/tasks/t1/comments')));
-await no('A가 댓글 고치기', updateDoc(c(A, 'tasks/t1/comments/k1'), { text: '바꿈' }));
-await no('B가 A 댓글 지우기', deleteDoc(c(B, 'tasks/t1/comments/k1')));
-await no('A가 선생님 댓글 지우기', deleteDoc(c(A, 'tasks/t1/comments/k8')));
-await ok('A가 자기 댓글 지우기', deleteDoc(c(A, 'tasks/t1/comments/k1')));
+// 고치기
+await ok('A가 자기 댓글 고치기', updateDoc(cmd(A, 'k1'), { text: '바꿈', editedAt: serverTimestamp() }));
+await no('A가 고친 시각 없이 고치기', updateDoc(cmd(A, 'k1'), { text: '또 바꿈' }));
+await no('A가 고치면서 이름 바꾸기', updateDoc(cmd(A, 'k1'), { text: '바꿈2', name: '구름', editedAt: serverTimestamp() }));
+await no('A가 빈 글로 고치기', updateDoc(cmd(A, 'k1'), { text: '', editedAt: serverTimestamp() }));
+await no('B가 A 댓글 고치기', updateDoc(cmd(B, 'k1'), { text: '해킹', editedAt: serverTimestamp() }));
+await no('A가 선생님 댓글 고치기', updateDoc(cmd(A, 'k8'), { text: '해킹', editedAt: serverTimestamp() }));
+await no('교사가 학생 댓글 고치기', updateDoc(cmd(T, 'k1'), { text: '고침', editedAt: serverTimestamp() }));
+await ok('교사가 자기 댓글 고치기', updateDoc(cmd(T, 'k8'), { text: '정말 잘했어요', editedAt: serverTimestamp() }));
+// 좋아요
+await ok('B가 A 댓글 좋아요', updateDoc(cmd(B, 'k1'), { 'likes.s2': true }));
+await ok('A가 자기 댓글 좋아요', updateDoc(cmd(A, 'k1'), { 'likes.s1': true }));
+await ok('교사가 좋아요', updateDoc(cmd(T, 'k1'), { 'likes.teacher': true }));
+await no('B가 A 칸으로 좋아요 끄기', updateDoc(cmd(B, 'k1'), { 'likes.s1': deleteField() }));
+await no('B가 남의 칸으로 좋아요', updateDoc(cmd(B, 'k8'), { 'likes.s1': true }));
+await no('좋아요 값에 숫자', updateDoc(cmd(B, 'k8'), { 'likes.s2': 5 }));
+await no('좋아요하며 글 바꾸기', updateDoc(cmd(B, 'k1'), { 'likes.s2': deleteField(), text: '해킹' }));
+await no('외부인 좋아요', updateDoc(cmd(X, 'k1'), { 'likes.outsider': true }));
+await ok('B가 좋아요 취소', updateDoc(cmd(B, 'k1'), { 'likes.s2': deleteField() }));
+// 지우기
+await no('B가 A 댓글 지우기', deleteDoc(cmd(B, 'k1')));
+await no('A가 선생님 댓글 지우기', deleteDoc(cmd(A, 'k8')));
+await ok('A가 자기 댓글 지우기', deleteDoc(cmd(A, 'k1')));
 await ok('학생 B 댓글', cm(B, 'k11', 's2'));
-await ok('교사가 학생 댓글 지우기', deleteDoc(c(T, 'tasks/t1/comments/k11')));
+await ok('교사가 학생 댓글 지우기', deleteDoc(cmd(T, 'k11')));
 await ok('교사가 댓글 닫기', updateDoc(c(T, 'tasks/t1'), { comments: false }));
 await no('닫힌 뒤 학생 댓글', cm(B, 'k12', 's2'));
 await ok('학생 B 다시 댓글용으로 열기', updateDoc(c(T, 'tasks/t1'), { comments: true }));
@@ -222,7 +246,7 @@ await no('학생이 정해지지 않은 public 문서 읽기', getDoc(c(A, 'publ
 
 // ---------- 9. 공지 ----------
 const future = Timestamp.fromMillis(Date.now() + 86400000);
-const past = Timestamp.fromMillis(Date.now() - 1000);
+const past = Timestamp.fromMillis(Date.now() - 60000); // 시험용 서버 시계가 조금 늦을 수 있어 넉넉히
 await ok('교사가 공지 쓰기', setDoc(c(T, 'notices/n1'), { id: 'n1', title: '체육복', body: '내일', tag: '준비물', pinned: true, publishAt: past, expireAt: null, imageData: [], snippet: '', images: 0, at: 1 }));
 await ok('교사가 예약 공지 쓰기', setDoc(c(T, 'notices/n2'), { id: 'n2', title: '예약', body: '비밀', tag: '안내', pinned: false, publishAt: future, expireAt: null, imageData: [], snippet: '', images: 0, at: 1 }));
 await no('게시 시각이 숫자인 공지', setDoc(c(T, 'notices/n3'), { title: 'x', publishAt: 1 }));
