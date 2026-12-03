@@ -32,7 +32,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `src/ui/RichText.tsx` · `index.css .rt-*` | 공지·미션 글 꾸미기: 글 안 표시 `**굵게**` `__밑줄__` `{빨강|주황|초록|파랑|보라|형광}글{/}` → `Rich` 가 React 요소로 바꿔 보여 줌(HTML 안 씀). `FormatBar`(편집기 위 꾸미기 막대, 고른 글자를 감쌈), `plainText`(미리보기·CSV용 표시 빼기) |
 | `src/ui/YouTube.tsx` · `src/ui/Comments.tsx` | 유튜브 주소 → 영상 ID(`youtubeId`: watch·youtu.be·shorts·embed·live, `t=` 시작 시각) → `youtube-nocookie` 로 넣기 · 공지 댓글(`CommentThread`: 교사는 지금 명단의 ‘N번 이름’, 학생 화면은 댓글에 저장된 ‘N번 이름’(`studentNameOf`, 예전 댓글은 번호만), 자기 것은 ‘나’ · 자기 댓글 고치기(‘(고침)’ 표시) · 좋아요(하트, 누구나 자기 칸 하나) · 교사 화면 ‘댓글 안 쓴 학생 N명’ 버튼(게시물 대상 학생 중 댓글 없는 학생)) |
 | `src/ui/calendar.tsx` | 달력 칸(MonthGrid), 일정 펼치기 |
-| `src/board/BoardApp.tsx` · `LateTimer.tsx` | 교실 화면(‘TV·편의기능’ 탭에서 엶): 공지·미션 크게(완료 인원, 유튜브 영상) · 판서(키보드로 크게 쓰기 `WriteView`: contentEditable + execCommand 로 굵게·밑줄·글자색 5·형광펜, 이 기기에만 `board_write_html` 저장, 불러올 때 `cleanHtml` 로 허용 모양만 남김, 붙여 넣기는 글자만 + 어느 화면에서나 펜·지우개·되돌리기) · 번호 뽑기 효과음(Web Audio 똑딱→짜잔, 끄기 가능 `board_sfx`) · 타이머 · 번호 뽑기 · 지각생 하교 타이머(사용자가 준 HTML을 React로 옮겨 교실 화면 테마 색 `--b-*` 에 맞춤, 종소리는 Web Audio 도·미·솔 5번, 서버 저장 없음), 솜사탕/칠판/검정/흰색 테마. 1인1역은 교실 화면에서 뺌 |
+| `src/board/BoardApp.tsx` · `LateTimer.tsx` | 교실 화면(‘TV·편의기능’ 탭에서 엶): 공지·미션 크게(완료 인원, 유튜브 영상) · 판서(키보드로 크게 쓰기 `WriteView`: contentEditable + execCommand 로 굵게·밑줄·글자색 5·형광펜, 이 기기에만 `board_write_html` 저장, 불러올 때 `cleanHtml` 로 허용 모양만 남김, 붙여 넣기는 글자만, 맞춤법 빨간 밑줄 끔(`spellCheck={false}`) + 어느 화면에서나 펜·지우개·되돌리기) · 번호 뽑기 효과음(Web Audio 똑딱→짜잔, 끄기 가능 `board_sfx`) · 타이머 · 번호 뽑기 · 지각생 하교 타이머(사용자가 준 HTML을 React로 옮겨 교실 화면 테마 색 `--b-*` 에 맞춤, 종소리는 Web Audio 도·미·솔 5번, 서버 저장 없음), 솜사탕/칠판/검정/흰색 테마. 1인1역은 교실 화면에서 뺌 |
 | `src/student/*` | JoinFlow(코드→번호→PIN→이름), StudentPortal(홈[공지 및 미션·급식·일정]·바로가기·달력·나), PinPad |
 | `src/teacher/*` | TeacherApp(열기·개설·재설정·기록 안내), Workspace(메뉴·가림 모드, ‘설정’ 메뉴 안 소분류 ‘학급 설정’(ClassPanel)·‘화면 설정’(ThemeCard), 고른 소분류는 `settingsTab` 으로 기억), data.ts(실시간 구독 + `syncLive`), Dashboard, LinksPanel(바로가기), MissionsPanel(공지 및 미션: 카드·완료 현황표(보기 전용)·편집기(공지 글+미션 줄, 줄마다 대상 학생)·템플릿), TvToolsPanel(‘TV·편의기능’ 탭: 모드별 ‘띄우기’ 카드), RolesPanel, CalendarPanel, ClassPanel(명단 일괄 저장·학교 설정·CSV·삭제) |
 | `src/admin/AdminApp.tsx` | 관리자 |
@@ -106,6 +106,8 @@ npx firebase emulators:exec --only firestore --project demo-portal "node rules-t
 19. (12/1) 공지 댓글: 학생 화면에도 친구 이름(사용자 요청, 댓글에 쓸 때의 이름 저장 — 규칙이 명단 이름과 같은지 검사) · 자기 댓글 고치기 · 좋아요 · 교사 ‘댓글 안 쓴 학생’ 버튼. 규칙 177가지 통과(공지 시험의 ‘1초 전 게시’가 에뮬레이터 시계 늦음으로 실패해 1분 전으로). 실제 서버 시험(교사+학생 2명 다른 기기) 후 시험 학급·TEST-E2E4 지움. 사용자 학급 MYEQZ6 에 실제 댓글 18개 있음(건드리지 않음).
 
 20. (12/3) 교사 메뉴 ‘학급 관리’·‘화면 설정’을 하나의 ‘설정’ 메뉴로 묶고, 안에 소분류 탭 ‘학급 설정’·‘화면 설정’. 예전에 ‘학급 관리’를 보던 기기는 ‘설정 → 학급 설정’으로 열림.
+
+21. (12/4) 판서(키보드로 크게 쓰기)에서 맞춤법 검사 빨간 밑줄 끔(TV에 보기 불편하다는 의견).
 
 ## 작업 환경 메모 (클라우드 세션)
 - 이 저장소 전용 클라우드 환경 `class-portal`(Firebase 주소들 + `open.neis.go.kr` 허용). `web.app`·`vercel.app` 주소와 글꼴 CDN은 열리지 않음 → 실제 서버 시험은 `npm run build` 후 `dist` 를 `python3 -m http.server` 로 띄워 Playwright로(서버는 진짜 Firebase에 연결됨). Playwright 는 `chromium.launch({ proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } })` + `ignoreHTTPSErrors` 로 띄워야 나이스·Firebase 에 닿음.

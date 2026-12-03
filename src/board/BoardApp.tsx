@@ -769,6 +769,9 @@ function WriteView() {
         <div
           ref={ref}
           contentEditable
+          spellCheck={false}
+          autoCorrect="off"
+          autoCapitalize="off"
           suppressContentEditableWarning
           role="textbox"
           aria-multiline="true"
