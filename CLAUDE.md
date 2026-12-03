@@ -7,8 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 새 대화에서 이 파일만 읽으면 이어서 작업할 수 있도록 정리했습니다. 사용자(서성민 선생님)는 비개발자 → **설명은 쉬운 한국어로, 용어는 풀어서**.
 
 ## 한눈에
-- 학급 포털 웹앱. 기획서: 우리 반 학급 포털 PRD (claude.ai 문서). 화면에 쓰는 말: **바로가기**(예전 ‘링크’), **공지 및 미션**(예전 ‘과제’·‘미션’, 따로 있던 ‘공지’ 기능은 없앰). 기능 = 로그인(관리자·교사·학생) + 바로가기·지금 열기 + 공지 및 미션(날짜별, 한 게시물에 공지 글 + 미션 줄, 줄마다 대상 학생·완료 체크) + TV·편의기능 탭(교실 화면: 공지·미션 크게·판서·타이머·번호 뽑기·지각생 하교 타이머) + 나이스 급식·학사일정(시간표는 뺌) + 1인1역(주마다 교사가 직접 배정) + 학급 달력 + 화면 설정(테마 12가지·글꼴 8가지, 기기별).
-- 디자인: 기본은 ‘솜사탕 파스텔’ 테마 + 고운돋움 글꼴(시안 6장 중 A-1 선택). 교사 ‘화면 설정’ · 학생 ‘나’에서 기기마다 테마·글꼴을 바꿀 수 있음(`src/ui/skins.ts`). 교실 화면은 자체 테마(기본 ‘솜사탕’, 칠판·검정·흰색도 고를 수 있음).
+- 학급 포털 웹앱. 기획서: 우리 반 학급 포털 PRD (claude.ai 문서). 화면에 쓰는 말: **바로가기**(예전 ‘링크’), **공지 및 미션**(예전 ‘과제’·‘미션’, 따로 있던 ‘공지’ 기능은 없앰). 기능 = 로그인(관리자·교사·학생) + 바로가기·지금 열기 + 공지 및 미션(날짜별, 한 게시물에 공지 글 + 미션 줄, 줄마다 대상 학생·완료 체크) + TV·편의기능 탭(교실 화면: 공지·미션 크게·판서·타이머·번호 뽑기·지각생 하교 타이머) + 나이스 급식·학사일정(시간표는 뺌) + 1인1역(주마다 교사가 직접 배정) + 학급 달력 + 설정(학급 설정·화면 설정: 테마 12가지·글꼴 8가지, 기기별).
+- 디자인: 기본은 ‘솜사탕 파스텔’ 테마 + 고운돋움 글꼴(시안 6장 중 A-1 선택). 교사 ‘설정 → 화면 설정’ · 학생 ‘나’에서 기기마다 테마·글꼴을 바꿀 수 있음(`src/ui/skins.ts`). 교실 화면은 자체 테마(기본 ‘솜사탕’, 칠판·검정·흰색도 고를 수 있음).
 - React 19 + TypeScript + Vite 6 + Tailwind 4, PWA(`public/sw.js`, `manifest.webmanifest`). 서버는 Firebase Spark(Firestore 서울 + 익명 로그인). Functions·Storage 쓰지 않음.
 - Firebase 프로젝트 `uriban-portal`(계정 dakkorae), 배포 주소 https://uriban-portal.web.app 와 Vercel https://potal-sand.vercel.app (GitHub `main` 에 올리면 Vercel이 자동 배포). 저장소 `dakkorae/class-portal` 의 `main` (예전 이름 `potal` 에서 바뀜. 작업이 끝나면 `main` 에 바로 커밋·푸시).
 - 배포: Vercel은 푸시만 하면 자동. Firebase Hosting·규칙은 `npm run build && npx firebase-tools deploy --only firestore:rules,auth,hosting` (규칙을 바꾸면 이 명령으로 같이 올라감).
@@ -34,7 +34,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `src/ui/calendar.tsx` | 달력 칸(MonthGrid), 일정 펼치기 |
 | `src/board/BoardApp.tsx` · `LateTimer.tsx` | 교실 화면(‘TV·편의기능’ 탭에서 엶): 공지·미션 크게(완료 인원, 유튜브 영상) · 판서(키보드로 크게 쓰기 `WriteView`: contentEditable + execCommand 로 굵게·밑줄·글자색 5·형광펜, 이 기기에만 `board_write_html` 저장, 불러올 때 `cleanHtml` 로 허용 모양만 남김, 붙여 넣기는 글자만 + 어느 화면에서나 펜·지우개·되돌리기) · 번호 뽑기 효과음(Web Audio 똑딱→짜잔, 끄기 가능 `board_sfx`) · 타이머 · 번호 뽑기 · 지각생 하교 타이머(사용자가 준 HTML을 React로 옮겨 교실 화면 테마 색 `--b-*` 에 맞춤, 종소리는 Web Audio 도·미·솔 5번, 서버 저장 없음), 솜사탕/칠판/검정/흰색 테마. 1인1역은 교실 화면에서 뺌 |
 | `src/student/*` | JoinFlow(코드→번호→PIN→이름), StudentPortal(홈[공지 및 미션·급식·일정]·바로가기·달력·나), PinPad |
-| `src/teacher/*` | TeacherApp(열기·개설·재설정·기록 안내), Workspace(메뉴·가림 모드), data.ts(실시간 구독 + `syncLive`), Dashboard, LinksPanel(바로가기), MissionsPanel(공지 및 미션: 카드·완료 현황표(보기 전용)·편집기(공지 글+미션 줄, 줄마다 대상 학생)·템플릿), TvToolsPanel(‘TV·편의기능’ 탭: 모드별 ‘띄우기’ 카드), RolesPanel, CalendarPanel, ClassPanel(명단 일괄 저장·학교 설정·CSV·삭제) |
+| `src/teacher/*` | TeacherApp(열기·개설·재설정·기록 안내), Workspace(메뉴·가림 모드, ‘설정’ 메뉴 안 소분류 ‘학급 설정’(ClassPanel)·‘화면 설정’(ThemeCard), 고른 소분류는 `settingsTab` 으로 기억), data.ts(실시간 구독 + `syncLive`), Dashboard, LinksPanel(바로가기), MissionsPanel(공지 및 미션: 카드·완료 현황표(보기 전용)·편집기(공지 글+미션 줄, 줄마다 대상 학생)·템플릿), TvToolsPanel(‘TV·편의기능’ 탭: 모드별 ‘띄우기’ 카드), RolesPanel, CalendarPanel, ClassPanel(명단 일괄 저장·학교 설정·CSV·삭제) |
 | `src/admin/AdminApp.tsx` | 관리자 |
 | `src/ui/kit.tsx` | 버튼(둥근 알약 모양, 주 버튼은 분홍→보라 그라데이션)·카드(2px 분홍 테두리)·입력·모달·토스트 등. 색은 이름 붙은 토큰(`bg-surface`, `text-ink-3`, `bg-brand` …)만 씀 → 어두운 화면 자동 |
 | `src/index.css` | **디자인 테마 ‘솜사탕 파스텔’**(사용자가 시안 A-1 선택): 글꼴 고운돋움(`@fontsource/gowun-dodum`, 앱에 함께 묶어 배포), `:root` 색 토큰(분홍 brand #df5f9f, 글자 보라빛 #4e3e5e), 어두운 화면은 짙은 자두색, 모서리 반경 키움(`--radius-*`), `.bg-aurora`(무지개 파스텔 번짐), `.bg-brand-gradient`, `.bg-rainbow`(진행 막대) |
@@ -104,6 +104,8 @@ npx firebase emulators:exec --only firestore --project demo-portal "node rules-t
 18. (11/30) 교사 메뉴 순서: 대시보드 → 공지 및 미션 → TV·편의기능 · 학생 홈에서 공지에 단 ‘관련 바로가기’가 안 보이던 것(미션 카드에만 있었음) → 공지 카드에 ‘바로가기 열기’ 버튼(공지 카드가 있으면 미션 카드에는 다시 안 보임, 공지 글 없이 바로가기만 있는 게시물도 카드로).
 
 19. (12/1) 공지 댓글: 학생 화면에도 친구 이름(사용자 요청, 댓글에 쓸 때의 이름 저장 — 규칙이 명단 이름과 같은지 검사) · 자기 댓글 고치기 · 좋아요 · 교사 ‘댓글 안 쓴 학생’ 버튼. 규칙 177가지 통과(공지 시험의 ‘1초 전 게시’가 에뮬레이터 시계 늦음으로 실패해 1분 전으로). 실제 서버 시험(교사+학생 2명 다른 기기) 후 시험 학급·TEST-E2E4 지움. 사용자 학급 MYEQZ6 에 실제 댓글 18개 있음(건드리지 않음).
+
+20. (12/3) 교사 메뉴 ‘학급 관리’·‘화면 설정’을 하나의 ‘설정’ 메뉴로 묶고, 안에 소분류 탭 ‘학급 설정’·‘화면 설정’. 예전에 ‘학급 관리’를 보던 기기는 ‘설정 → 학급 설정’으로 열림.
 
 ## 작업 환경 메모 (클라우드 세션)
 - 이 저장소 전용 클라우드 환경 `class-portal`(Firebase 주소들 + `open.neis.go.kr` 허용). `web.app`·`vercel.app` 주소와 글꼴 CDN은 열리지 않음 → 실제 서버 시험은 `npm run build` 후 `dist` 를 `python3 -m http.server` 로 띄워 Playwright로(서버는 진짜 Firebase에 연결됨). Playwright 는 `chromium.launch({ proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } })` + `ignoreHTTPSErrors` 로 띄워야 나이스·Firebase 에 닿음.

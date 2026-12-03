@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { ClipboardPaste, Download, KeyRound, LogOut, QrCode, Save, Search, School, Settings2, Trash2, Undo2, UserMinus, Users } from 'lucide-react';
+import { ClipboardPaste, Download, KeyRound, LogOut, QrCode, Save, Search, School, Trash2, Undo2, UserMinus, Users } from 'lucide-react';
 import { counted } from '../lib/api';
 import { errorMessage, inviteUrl } from '../lib/cloud';
 import { formatTime, today } from '../lib/dates';
@@ -32,8 +32,6 @@ export default function ClassPanel({ onClassName, onLogout, onDeleted }: { onCla
 
   return (
     <div className="space-y-8">
-      <SectionTitle icon={<Settings2 size={20} />} title={<span className="text-2xl">학급 관리</span>} />
-
       <div className="grid gap-4">
         <Card className="p-5 space-y-4">
           <h3 className="font-bold">학급 정보</h3>

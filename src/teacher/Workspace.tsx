@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { CalendarDays, ChevronDown, Palette, Eye, EyeOff, LayoutDashboard, ListChecks, LogOut, MonitorUp, Settings2, Sparkles, SquareArrowOutUpRight, UsersRound } from 'lucide-react';
+import { CalendarDays, ChevronDown, Palette, Eye, School, EyeOff, LayoutDashboard, ListChecks, LogOut, MonitorUp, Settings2, Sparkles, SquareArrowOutUpRight, UsersRound } from 'lucide-react';
 import { Api } from '../lib/api';
 import { loadPref, savePref } from '../lib/cloud';
-import { Button, ErrorNote, IconButton, Spinner, cx } from '../ui/kit';
+import { Button, ErrorNote, IconButton, Segmented, Spinner, cx } from '../ui/kit';
 import { DataContext, useClassData } from './data';
 import Dashboard from './Dashboard';
 import LinksPanel from './LinksPanel';
@@ -14,7 +14,8 @@ import CalendarPanel from './CalendarPanel';
 import { ThemeCard } from '../ui/ThemePicker';
 import { SectionTitle } from '../ui/kit';
 
-export type Section = 'home' | 'tv' | 'links' | 'tasks' | 'roles' | 'calendar' | 'class' | 'settings';
+export type Section = 'home' | 'tv' | 'links' | 'tasks' | 'roles' | 'calendar' | 'settings';
+type SettingsTab = 'class' | 'screen';
 
 const NAV: { id: Section; label: string; icon: React.ReactNode }[] = [
   { id: 'home', label: '대시보드', icon: <LayoutDashboard size={19} /> },
@@ -23,8 +24,7 @@ const NAV: { id: Section; label: string; icon: React.ReactNode }[] = [
   { id: 'links', label: '바로가기', icon: <SquareArrowOutUpRight size={19} /> },
   { id: 'roles', label: '1인1역', icon: <UsersRound size={19} /> },
   { id: 'calendar', label: '학급 달력', icon: <CalendarDays size={19} /> },
-  { id: 'class', label: '학급 관리', icon: <Settings2 size={19} /> },
-  { id: 'settings', label: '화면 설정', icon: <Palette size={19} /> }
+  { id: 'settings', label: '설정', icon: <Settings2 size={19} /> }
 ];
 
 export default function Workspace({
@@ -47,8 +47,15 @@ export default function Workspace({
   onDeleted: () => void;
 }) {
   const [section, setSection] = useState<Section>(() => {
-    const v = loadPref<Section>('section', 'home');
-    return NAV.some((n) => n.id === v) ? v : 'home'; // 없어진 메뉴(예전 ‘공지’)면 대시보드로
+    const v = loadPref<string>('section', 'home');
+    if (v === 'class') return 'settings'; // 예전 ‘학급 관리’ 메뉴 → 설정
+    return NAV.some((n) => n.id === v) ? (v as Section) : 'home'; // 없어진 메뉴(예전 ‘공지’)면 대시보드로
+  });
+  // 설정 안의 소분류: 학급 설정 · 화면 설정 (예전 ‘학급 관리’를 보던 기기는 학급 설정, ‘화면 설정’은 화면 설정)
+  const [setTab, setSetTab] = useState<SettingsTab>(() => {
+    const v = loadPref<string>('settingsTab', '');
+    if (v === 'class' || v === 'screen') return v;
+    return loadPref<string>('section', '') === 'settings' ? 'screen' : 'class';
   });
   const [privacy, setPrivacy] = useState(() => loadPref('privacy', false));
   const [menu, setMenu] = useState(false);
@@ -159,12 +166,30 @@ export default function Workspace({
                 {section === 'roles' && <RolesPanel />}
                 {section === 'calendar' && <CalendarPanel />}
                 {section === 'settings' && (
-                  <div className="space-y-4 max-w-4xl">
-                    <SectionTitle icon={<Palette size={20} />} title={<span className="text-2xl">화면 설정</span>} sub="앱의 색·모양·글꼴을 골라요. 이 기기에만 적용되고, 학생은 ‘나’ 메뉴에서 각자 고를 수 있어요." />
-                    <ThemeCard />
+                  <div className="space-y-6">
+                    <SectionTitle icon={<Settings2 size={20} />} title={<span className="text-2xl">설정</span>} />
+                    <Segmented<SettingsTab>
+                      value={setTab}
+                      onChange={(v) => {
+                        setSetTab(v);
+                        savePref('settingsTab', v);
+                      }}
+                      ariaLabel="설정 종류"
+                      options={[
+                        { value: 'class', label: <span className="flex items-center gap-1.5"><School size={16} />학급 설정</span> },
+                        { value: 'screen', label: <span className="flex items-center gap-1.5"><Palette size={16} />화면 설정</span> }
+                      ]}
+                    />
+                    {setTab === 'class' ? (
+                      <ClassPanel onClassName={onClassName} onLogout={onLogout} onDeleted={onDeleted} />
+                    ) : (
+                      <div className="space-y-4 max-w-4xl">
+                        <p className="text-sm text-ink-3">앱의 색·모양·글꼴을 골라요. 이 기기에만 적용되고, 학생은 ‘나’ 메뉴에서 각자 고를 수 있어요.</p>
+                        <ThemeCard />
+                      </div>
+                    )}
                   </div>
                 )}
-                {section === 'class' && <ClassPanel onClassName={onClassName} onLogout={onLogout} onDeleted={onDeleted} />}
               </>
             )}
           </main>
