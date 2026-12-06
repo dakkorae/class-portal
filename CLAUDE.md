@@ -13,6 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Firebase 프로젝트 `uriban-portal`(계정 dakkorae), 배포 주소 https://uriban-portal.web.app 와 Vercel https://potal-sand.vercel.app (GitHub `main` 에 올리면 Vercel이 자동 배포). 저장소 `dakkorae/class-portal` 의 `main` (예전 이름 `potal` 에서 바뀜. 작업이 끝나면 `main` 에 바로 커밋·푸시).
 - 배포: Vercel은 푸시만 하면 자동. Firebase Hosting·규칙은 `npm run build && npx firebase-tools deploy --only firestore:rules,auth,hosting` (규칙을 바꾸면 이 명령으로 같이 올라감).
 - 주소로 화면 나누기(`src/App.tsx`): `/` 학생, `#teacher`, `#admin`, `#board/학급코드/미션ID?m=모드`(교실 화면: 교사 기기에서 새 창, `openBoard(cid, mid, mode)`, 모드 mission·write·timer·picker·late). 늘 켜 두는 TV(`#tv`)는 사용자 요청으로 없앰(TvApp 삭제). 교사·관리자·교실 화면은 `lazy()` 로 따로 내려받음.
+- 서버 연결값은 `src/lib/firebaseConfig.ts`(공개 웹 설정), `.env` 의 `VITE_FIREBASE_*` 가 있으면 그것이 우선. `VITE_CLOUD_DEMO=1` 이거나 값이 비면 체험용(`cloudMode`). 문서: `docs/FIREBASE_SETUP.md`(새 프로젝트 연결), `docs/PRIVACY.md`.
 - IB 대시보드(dakkorae/IBL)의 로그인·개설 코드·재설정 코드·규칙 시험 방식을 가져와 고쳐 씀.
 
 ## 구조
@@ -70,7 +71,10 @@ cp /home/user/class-portal/scripts/rules-test.mjs .
 echo '{"firestore":{"rules":"/home/user/class-portal/firestore.rules"},"emulators":{"firestore":{"port":8085,"host":"127.0.0.1"},"ui":{"enabled":false}}}' > firebase.json
 npx firebase emulators:exec --only firestore --project demo-portal "node rules-test.mjs"   # 마지막 줄 "통과 N / 실패 0"
 ```
-화면은 체험용 빌드를 Playwright로 눌러 확인(폭 320~1920 넘침 점검). 커밋 메시지는 한국어 `feat(범위): …`.
+화면은 체험용 빌드를 Playwright로 눌러 확인(폭 320~1920 넘침 점검). 체험용은 localStorage 라 한 브라우저 안에서는 ‘다른 기기’(학생 여럿)를 흉내 낼 수 없음 → 여러 기기 시험은 실제 서버로. 교실 화면(`#board/…`)은 교사 로그인한 기기에서만 열림.
+규칙 시험은 한 가지만 골라 돌리는 옵션이 없음(전체가 몇 초면 끝남). 에뮬레이터 시계가 조금 늦으므로 ‘지난 시각’ 시험 값은 넉넉히(1분 전).
+
+**작업 하나가 끝나면**: `npm run lint` → 확인 → 커밋(한국어 `feat|fix(범위): …`) → `main` 푸시(Vercel 자동) → `npm run build && npx firebase-tools deploy --only hosting`(규칙을 바꿨으면 `firestore:rules` 도) → 아래 ‘작업 기록’에 번호 붙여 한 줄 추가. 서비스 워커는 HTML을 늘 새로 받으므로 캐시 이름(`cp-v1`)을 바꿀 필요 없음(이미 열린 창은 새로고침 안내).
 
 ## 지금까지 (작업 기록)
 1. (11/26) PRD(claude.ai 문서 “우리 반 학급 포털 PRD”)를 읽고 MVP 1·2단계 전체 구현: 3단계 로그인, 링크·지금 열기, 과제 체크·현황판·템플릿, 공지(말머리·고정·예약·내림·그림 2장·읽음 확인·읽어 주기), TV 화면, 학급 관리(명단 붙여넣기·PIN 초기화·초대 QR·TV 주소·CSV·삭제), 가림 모드, PWA. 디자인: 인디고·바이올렛 그라데이션, Pretendard, 다크 모드 자동, TV는 늘 어두운 화면.
