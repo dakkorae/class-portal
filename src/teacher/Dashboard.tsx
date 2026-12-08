@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, Megaphone, ListChecks, MonitorUp, PartyPopper, Pin, Rocket, Send, Square } from 'lucide-react';
-import { errorMessage } from '../lib/cloud';
+import { errorMessage, loadPref, savePref } from '../lib/cloud';
 import { dueLabel, formatLongToday, today } from '../lib/dates';
 import { progressOf } from '../lib/mission';
 import { activeNow, isTarget } from '../lib/visible';
@@ -98,8 +98,15 @@ export function NowSender() {
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const links = d.links.filter((l) => !l.hidden).sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.order - b.order);
-  // 분류별로 묶기(분류 순서는 바로가기 분류 순서)
-  const groups = LINK_CATEGORIES.map((c) => [c, links.filter((l) => linkCategory(l.category) === c)] as const).filter(([, items]) => items.length > 0);
+    // 분류 탭: 바로가기가 있는 분류만, 고른 탭은 이 기기에 기억
+  const cats = LINK_CATEGORIES.filter((c) => links.some((l) => linkCategory(l.category) === c));
+  const [catPref, setCatPref] = useState(() => loadPref('nowCat', '전체'));
+  const cat = catPref === '전체' || (cats as string[]).includes(catPref) ? catPref : '전체';
+  const pickCat = (c: string) => {
+    setCatPref(c);
+    savePref('nowCat', c);
+  };
+  const shown = cat === '전체' ? links : links.filter((l) => linkCategory(l.category) === cat);
 
   const send = async (link: { title: string; url: string; icon: string } | null) => {
     setBusy(true);
@@ -132,35 +139,41 @@ export function NowSender() {
         </div>
       )}
       {links.length > 0 && (
-        <div className="max-h-[26rem] overflow-y-auto -mx-1 px-1 py-0.5 divide-y divide-line">
-          {groups.map(([c, items]) => (
-            <div key={c} className="py-2.5 first:pt-0 last:pb-0 sm:flex sm:items-start sm:gap-3">
-              <p className="sm:w-14 sm:pt-2 shrink-0 mb-1.5 sm:mb-0 text-xs font-bold text-ink-2">
+        <>
+          <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-1 px-1 pb-3" role="tablist" aria-label="분류별로 보기">
+            {['전체', ...cats].map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="tab"
+                aria-selected={cat === c}
+                onClick={() => pickCat(c)}
+                className={cx('h-10 px-4 rounded-full border text-sm font-semibold whitespace-nowrap transition cursor-pointer', cat === c ? 'bg-ink text-canvas border-ink' : 'bg-surface text-ink-2 border-line hover:border-line-strong')}
+              >
                 {c}
-                <span className="ml-1 tabular-nums font-semibold text-ink-3">{items.length}</span>
-              </p>
-              <div className="flex-1 grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
-                {items.map((l) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    disabled={busy}
-                    title={l.title}
-                    onClick={() => send({ title: l.title, url: l.url, icon: l.icon })}
-                    className={cx(
-                      'relative h-full flex flex-col items-center text-center gap-1.5 px-1.5 pt-2.5 pb-2 rounded-xl border bg-surface hover:border-brand hover:bg-brand-soft hover:-translate-y-0.5 transition cursor-pointer',
-                      now?.url === l.url ? 'border-brand bg-brand-soft' : 'border-line',
-                    )}
-                  >
-                    {l.pinned && <Pin size={11} className="absolute top-1.5 right-1.5 text-brand" aria-label="고정" />}
-                    <LinkIcon url={l.url} icon={l.icon} category={linkCategory(l.category)} size={40} />
-                    <span className="text-[13px] font-semibold leading-tight line-clamp-2 break-keep">{l.title}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-3 min-[480px]:grid-cols-4 sm:grid-cols-5 md:grid-cols-6 xl:grid-cols-8 gap-2.5 max-h-[22rem] overflow-y-auto -mx-1 px-1 py-1">
+            {shown.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                disabled={busy}
+                title={`${l.title} 보내기`}
+                onClick={() => send({ title: l.title, url: l.url, icon: l.icon })}
+                className={cx(
+                  'relative h-full flex flex-col items-center text-center gap-2 px-2 pt-3.5 pb-3 rounded-2xl border bg-surface hover:border-brand hover:-translate-y-0.5 hover:shadow-pop transition cursor-pointer',
+                  now?.url === l.url ? 'border-brand bg-brand-soft' : 'border-line',
+                )}
+              >
+                {l.pinned && <Pin size={12} className="absolute top-2 right-2 text-brand" aria-label="고정" />}
+                <LinkIcon url={l.url} icon={l.icon} category={linkCategory(l.category)} size={52} />
+                <span className="text-sm font-semibold leading-tight line-clamp-2 break-keep">{l.title}</span>
+              </button>
+            ))}
+          </div>
+        </>
       )}
       <form
         className="mt-3 flex gap-2"

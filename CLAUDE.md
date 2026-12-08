@@ -113,7 +113,7 @@ npx firebase emulators:exec --only firestore --project demo-portal "node rules-t
 
 21. (12/4) 판서(키보드로 크게 쓰기)에서 맞춤법 검사 빨간 밑줄 끔(TV에 보기 불편하다는 의견).
 
-22. (12/8) 대시보드 ‘지금 열기’ 바로가기를 알약 버튼 나열 → 분류별 줄(왼쪽 분류 이름·개수, 오른쪽 아이콘 위·이름 아래 타일, 고정은 핀 표시) · 교사 바로가기 목록에서 아이콘·이름·주소를 누르면 새 탭으로 열림.
+22. (12/8) 대시보드 ‘지금 열기’ 바로가기를 알약 버튼 나열 → 학생 바로가기 탭처럼 위에 분류 탭(전체 + 바로가기 있는 분류만, 고른 탭은 기기에 `nowCat` 으로 기억) + 사각형 타일(아이콘 위·이름 아래, 고정은 핀 표시, 많으면 칸 안에서 넘김. 처음엔 분류별 줄이었으나 세로로 길다는 의견으로 바꿈) · 교사 바로가기 목록에서 아이콘·이름·주소를 누르면 새 탭으로 열림.
 
 ## 작업 환경 메모 (클라우드 세션)
 - 이 저장소 전용 클라우드 환경 `class-portal`(Firebase 주소들 + `open.neis.go.kr` 허용). `web.app`·`vercel.app` 주소와 글꼴 CDN은 열리지 않음 → 실제 서버 시험은 `npm run build` 후 `dist` 를 `python3 -m http.server` 로 띄워 Playwright로(서버는 진짜 Firebase에 연결됨). Playwright 는 `chromium.launch({ proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } })` + `ignoreHTTPSErrors` 로 띄워야 나이스·Firebase 에 닿음.
