@@ -96,15 +96,21 @@ export default function LinksPanel() {
               className={cx('flex items-center gap-3 px-3 sm:px-4 py-3 bg-surface transition', drag === l.id && 'opacity-50', l.hidden && 'bg-surface-2/60')}
             >
               <GripVertical size={18} className="text-ink-3 cursor-grab shrink-0 hidden sm:block" aria-hidden />
-              <LinkIcon url={l.url} icon={l.icon} category={linkCategory(l.category)} size={44} />
+              <a href={l.url} target="_blank" rel="noopener noreferrer" draggable={false} title="새 탭에서 열기" className="shrink-0 rounded-xl hover:scale-105 transition-transform">
+                <LinkIcon url={l.url} icon={l.icon} category={linkCategory(l.category)} size={44} />
+              </a>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <p className={cx('font-semibold truncate', l.hidden && 'text-ink-3')}>{l.title}</p>
+                  <a href={l.url} target="_blank" rel="noopener noreferrer" draggable={false} title="새 탭에서 열기" className={cx('font-semibold truncate hover:text-brand hover:underline underline-offset-2', l.hidden && 'text-ink-3')}>
+                    {l.title}
+                  </a>
                   <Badge>{linkCategory(l.category)}</Badge>
                   {l.pinned && <Badge tone="brand" icon={<Pin size={11} />}>고정</Badge>}
                   {l.hidden && <Badge tone="warn" icon={<EyeOff size={11} />}>숨김</Badge>}
                 </div>
-                <p className="text-xs text-ink-3 truncate mt-0.5">{l.url}</p>
+                <a href={l.url} target="_blank" rel="noopener noreferrer" draggable={false} className="block text-xs text-ink-3 truncate mt-0.5 hover:text-brand hover:underline underline-offset-2">
+                  {l.url}
+                </a>
               </div>
               <div className="flex items-center shrink-0">
                 <Button variant="soft" size="sm" icon={<Send size={14} />} onClick={() => run(() => d.api.sendNow(d.classId, { title: l.title, url: l.url, icon: l.icon }), `‘${l.title}’을(를) 지금 열기로 보냈어요.`)} className="hidden sm:inline-flex mr-1">

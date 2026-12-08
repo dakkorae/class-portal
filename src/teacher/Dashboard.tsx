@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { ArrowRight, Megaphone, ListChecks, MonitorUp, PartyPopper, Rocket, Send, Square } from 'lucide-react';
+import { ArrowRight, Megaphone, ListChecks, MonitorUp, PartyPopper, Pin, Rocket, Send, Square } from 'lucide-react';
 import { errorMessage } from '../lib/cloud';
 import { dueLabel, formatLongToday, today } from '../lib/dates';
 import { progressOf } from '../lib/mission';
 import { activeNow, isTarget } from '../lib/visible';
-import { checkItems } from '../lib/types';
-import { Badge, Button, Card, Input, LinkIcon, Progress, SectionTitle, cx, isValidUrl, normalizeUrl, toast } from '../ui/kit';
+import { LINK_CATEGORIES, checkItems, linkCategory } from '../lib/types';
+import { Button, Card, Input, LinkIcon, Progress, SectionTitle, cx, isValidUrl, normalizeUrl, toast } from '../ui/kit';
 import { SchoolToday } from '../ui/school';
 import { useData } from './data';
 import { plainText } from '../ui/RichText';
@@ -98,6 +98,8 @@ export function NowSender() {
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const links = d.links.filter((l) => !l.hidden).sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.order - b.order);
+  // 분류별로 묶기(분류 순서는 바로가기 분류 순서)
+  const groups = LINK_CATEGORIES.map((c) => [c, links.filter((l) => linkCategory(l.category) === c)] as const).filter(([, items]) => items.length > 0);
 
   const send = async (link: { title: string; url: string; icon: string } | null) => {
     setBusy(true);
@@ -130,19 +132,33 @@ export function NowSender() {
         </div>
       )}
       {links.length > 0 && (
-        <div className="flex flex-wrap gap-2 max-h-[13rem] overflow-y-auto -mx-1 px-1 py-0.5">
-          {links.map((l) => (
-            <button
-              key={l.id}
-              type="button"
-              disabled={busy}
-              onClick={() => send({ title: l.title, url: l.url, icon: l.icon })}
-              className={cx('max-w-full flex items-center gap-2 h-11 pl-1.5 pr-3.5 rounded-xl border bg-surface hover:border-brand hover:bg-brand-soft transition cursor-pointer', now?.url === l.url ? 'border-brand' : 'border-line')}
-            >
-              <LinkIcon url={l.url} icon={l.icon} category={l.category} size={32} />
-              <span className="text-sm font-semibold truncate">{l.title}</span>
-              {l.pinned && <Badge tone="brand" className="h-5 px-1.5">고정</Badge>}
-            </button>
+        <div className="max-h-[26rem] overflow-y-auto -mx-1 px-1 py-0.5 divide-y divide-line">
+          {groups.map(([c, items]) => (
+            <div key={c} className="py-2.5 first:pt-0 last:pb-0 sm:flex sm:items-start sm:gap-3">
+              <p className="sm:w-14 sm:pt-2 shrink-0 mb-1.5 sm:mb-0 text-xs font-bold text-ink-2">
+                {c}
+                <span className="ml-1 tabular-nums font-semibold text-ink-3">{items.length}</span>
+              </p>
+              <div className="flex-1 grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-2">
+                {items.map((l) => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    disabled={busy}
+                    title={l.title}
+                    onClick={() => send({ title: l.title, url: l.url, icon: l.icon })}
+                    className={cx(
+                      'relative h-full flex flex-col items-center text-center gap-1.5 px-1.5 pt-2.5 pb-2 rounded-xl border bg-surface hover:border-brand hover:bg-brand-soft hover:-translate-y-0.5 transition cursor-pointer',
+                      now?.url === l.url ? 'border-brand bg-brand-soft' : 'border-line',
+                    )}
+                  >
+                    {l.pinned && <Pin size={11} className="absolute top-1.5 right-1.5 text-brand" aria-label="고정" />}
+                    <LinkIcon url={l.url} icon={l.icon} category={linkCategory(l.category)} size={40} />
+                    <span className="text-[13px] font-semibold leading-tight line-clamp-2 break-keep">{l.title}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       )}
